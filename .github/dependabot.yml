@@ -14,6 +14,15 @@ updates:
     groups:
       cargo:
         update-types: [minor, patch]
+    # gstreamer and gstreamer-app must stay on the version iced_video_player
+    # builds on (0.23 as of its 0.6.0): with a newer one the app has two
+    # copies of the GStreamer types and motion covers don't compile. Remove
+    # this when iced_video_player moves to a newer gstreamer.
+    ignore:
+      - dependency-name: gstreamer
+        versions: [">= 0.24"]
+      - dependency-name: gstreamer-app
+        versions: [">= 0.24"]
 
   # Actions are pinned by commit; Dependabot moves the pin and the version
   # comment together.
