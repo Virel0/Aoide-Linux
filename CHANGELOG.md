@@ -32,6 +32,12 @@ state of every feature in more detail.
   remote access, or signing out, takes this computer off the tunnel, away
   from home too.
 
+### Changed
+- Sync sends a song's track id to Melete as `trackId`, and an imported
+  playlist's source as `sourcePlaylistId`, and reads only those names back.
+  Needs a Melete release after 0.13.1, which renames the records it keeps;
+  an older Melete doesn't understand them.
+
 ### Fixed
 - An imported playlist's songs that the library has already say "In your library"
   instead of "Not looked up yet", and an import's tally counts them. Melete

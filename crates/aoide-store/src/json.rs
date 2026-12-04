@@ -45,12 +45,9 @@ fn write(value: &Value, out: &mut String) {
     }
 }
 
-/// A row as the op payload stores it, with the keys the server still spells the old
-/// way; see [`crate::legacy_wire`].
+/// A row as the op payload stores it.
 pub(crate) fn payload<T: Serialize>(row: &T) -> serde_json::Result<String> {
-    let mut value = serde_json::to_value(row)?;
-    crate::legacy_wire::to_wire(&mut value);
-    Ok(canonical_json(&value))
+    Ok(canonical_json(&serde_json::to_value(row)?))
 }
 
 /// A row as a field map, for the per-field merge.

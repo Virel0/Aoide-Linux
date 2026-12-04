@@ -5,7 +5,6 @@
 use serde_json::{Value, json};
 
 use super::{all, fetch, payload, pending, store};
-use crate::legacy_wire;
 use crate::record::Record;
 use crate::{
     PendingSong, PlaylistCover, PlaylistItem, PullResponse, Store, SyncPolicy, SyncReport,
@@ -59,9 +58,7 @@ fn both_shapes_round_trip_through_the_payload_unchanged() {
         if op.entity != "playlist_items" {
             continue;
         }
-        let mut pulled = op.payload.clone();
-        legacy_wire::from_wire(&mut pulled);
-        let item: PlaylistItem = serde_json::from_value(pulled).unwrap();
+        let item: PlaylistItem = serde_json::from_value(op.payload.clone()).unwrap();
         assert_eq!(payload(&item), op.payload);
     }
 }
@@ -84,7 +81,7 @@ fn arrived(payload: &Value, updated_at: i64) -> Value {
     let mut fields = payload.clone();
     let object = fields.as_object_mut().unwrap();
     object.remove("pending");
-    object.insert(legacy_wire::TRACK_ID.into(), json!("9"));
+    object.insert("trackId".into(), json!("9"));
     object.insert(
         "contentKey".into(),
         json!("radiohead|ok computer|no surprises|228"),
@@ -178,7 +175,7 @@ fn a_song_added_here_goes_out_without_a_track_and_after_the_rest() {
 
     let op = pending(&store).pop().unwrap();
     let payload: Value = serde_json::from_str(&op.payload).unwrap();
-    assert!(payload.get(legacy_wire::TRACK_ID).is_none());
+    assert!(payload.get("trackId").is_none());
     assert!(payload.get("contentKey").is_none());
     assert_eq!(
         payload["pending"],

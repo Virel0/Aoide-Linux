@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use aoide_store::{Millis, PendingSong, PullResponse, Store, SyncPolicy, WireOp, legacy_wire};
+use aoide_store::{Millis, PendingSong, PullResponse, Store, SyncPolicy, WireOp};
 use serde_json::json;
 
 use super::sidecar_stub::{Sidecar, SidecarLink};
@@ -67,7 +67,7 @@ async fn waiting_entries_sync_in_and_turn_into_tracks_when_melete_swaps_them() {
     swap.op_id = "SWAP-1".into();
     let fields = swap.payload.as_object_mut().unwrap();
     fields.remove("pending");
-    fields.insert(legacy_wire::TRACK_ID.into(), json!("9"));
+    fields.insert("trackId".into(), json!("9"));
     fields.insert(
         "contentKey".into(),
         json!("radiohead|ok computer|no surprises|228"),
@@ -112,7 +112,7 @@ async fn a_waiting_entry_made_here_reaches_another_device_without_a_track() {
         .into_iter()
         .find(|row| row.op.entity == "playlist_items")
         .unwrap();
-    assert!(pushed.op.payload.get(legacy_wire::TRACK_ID).is_none());
+    assert!(pushed.op.payload.get("trackId").is_none());
     assert_eq!(pushed.op.payload["pending"]["requestId"], json!(5));
 
     let received = engine(&laptop, sidecar.link("listener"))

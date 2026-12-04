@@ -22,7 +22,7 @@ const MATCH_TABLE: &str = include_str!("match-table.json");
 /// other copies.
 fn library_track(row: &Value) -> LibraryTrack {
     LibraryTrack {
-        track_id: row["jellyfinId"].as_str().unwrap().to_owned(),
+        track_id: row["trackId"].as_str().unwrap().to_owned(),
         title: row["title"].as_str().unwrap().to_owned(),
         artists: strings(&row["artists"]),
         album: None,
