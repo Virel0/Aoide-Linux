@@ -12,7 +12,7 @@ use crate::{ImportedTrack, LibrarySearch, LibraryTrack, SidecarClient, match_pla
 
 fn song(id: &str, title: &str, artist: &str) -> LibraryTrack {
     LibraryTrack {
-        jellyfin_id: id.to_owned(),
+        track_id: id.to_owned(),
         title: title.to_owned(),
         artists: vec![artist.to_owned()],
         album: None,

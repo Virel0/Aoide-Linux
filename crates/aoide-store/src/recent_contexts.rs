@@ -15,7 +15,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::de::Error as _;
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 
 use crate::Millis;
 use crate::error::Result;
@@ -27,8 +29,6 @@ use crate::handoff::ResumableQueue;
 pub enum RecentContextKind {
     /// A Melete album.
     Album,
-    /// A Jellyfin playlist, from before Melete.
-    JellyfinPlaylist,
     /// An Aoide playlist. Spelled as the phone spells it; the desktop's
     /// `aoidePlaylist` is read as the same thing.
     #[serde(alias = "aoidePlaylist")]
@@ -47,7 +47,6 @@ impl RecentContextKind {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Album => "album",
-            Self::JellyfinPlaylist => "jellyfinPlaylist",
             Self::LocalPlaylist => "localPlaylist",
             Self::Mix => "mix",
             Self::Station => "station",
@@ -59,7 +58,7 @@ impl RecentContextKind {
     pub fn label(self) -> &'static str {
         match self {
             Self::Album => "Album",
-            Self::JellyfinPlaylist | Self::LocalPlaylist => "Playlist",
+            Self::LocalPlaylist => "Playlist",
             Self::Mix => "Mix",
             Self::Station => "Station",
             Self::Song => "Song",
@@ -92,7 +91,7 @@ pub struct RecentContext {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subtitle: Option<String>,
     /// The Melete item whose cover stands for this context. Leave unset for
-    /// an album or Jellyfin playlist: its own id draws it. A song's is its album.
+    /// an album: its own id draws it. A song's is its album.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artwork_item_id: Option<String>,
     /// Only for a station: which kind of thing seeded it, so it can be seeded again.
@@ -193,7 +192,25 @@ impl RecentContext {
 /// The recent contexts of one server, newest first, one per thing, bounded.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecentContextList {
+    #[serde(deserialize_with = "known_kinds")]
     contexts: Vec<RecentContext>,
+}
+
+/// The saved contexts, leaving out any of a kind this build does not know, such as a
+/// playlist from the previous server: one stale entry costs a tile, not the whole
+/// list. Anything else wrong with an entry still fails the read.
+fn known_kinds<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<RecentContext>, D::Error> {
+    let entries = Vec::<Value>::deserialize(deserializer)?;
+    entries
+        .into_iter()
+        .filter(|entry| match entry.get("kind") {
+            Some(kind @ Value::String(_)) => RecentContextKind::deserialize(kind).is_ok(),
+            _ => true,
+        })
+        .map(|entry| RecentContext::deserialize(entry).map_err(D::Error::custom))
+        .collect()
 }
 
 impl RecentContextList {
@@ -345,7 +362,7 @@ impl ResumeTile {
         match self {
             Self::Handoff(queue) => queue.current_track_id(),
             Self::Context(context) => match context.kind {
-                RecentContextKind::Album | RecentContextKind::JellyfinPlaylist => Some(
+                RecentContextKind::Album => Some(
                     context
                         .artwork_item_id
                         .as_deref()

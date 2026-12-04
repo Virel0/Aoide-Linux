@@ -175,7 +175,7 @@ impl Store {
         let rows: Vec<(Option<String>, Option<String>)> = self.read(|conn| {
             let mut statement = conn.prepare(
                 "SELECT track.artist, track.genres FROM playEvent \
-                 LEFT JOIN track ON track.jellyfinId = playEvent.jellyfinId \
+                 LEFT JOIN track ON track.trackId = playEvent.trackId \
                  WHERE playEvent.startedAt >= ? AND playEvent.completed = 1 \
                  ORDER BY playEvent.startedAt DESC LIMIT ?",
             )?;
@@ -221,7 +221,7 @@ impl Store {
         } else {
             self.read(|conn| {
                 let mut statement = conn.prepare(&format!(
-                    "SELECT artist FROM track WHERE jellyfinId IN ({})",
+                    "SELECT artist FROM track WHERE trackId IN ({})",
                     placeholders(recent.len())
                 ))?;
                 let rows = statement

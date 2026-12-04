@@ -18,9 +18,11 @@ use crate::{
 /// byte for byte the same.
 const MATCH_TABLE: &str = include_str!("match-table.json");
 
+/// The shared table keeps the key it was written with; its rows stay identical to the
+/// other copies.
 fn library_track(row: &Value) -> LibraryTrack {
     LibraryTrack {
-        jellyfin_id: row["jellyfinId"].as_str().unwrap().to_owned(),
+        track_id: row["jellyfinId"].as_str().unwrap().to_owned(),
         title: row["title"].as_str().unwrap().to_owned(),
         artists: strings(&row["artists"]),
         album: None,
@@ -40,7 +42,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 fn candidate(title: &str, artists: &[&str], duration_ms: Option<i64>) -> LibraryTrack {
     LibraryTrack {
-        jellyfin_id: format!("lib-{title}"),
+        track_id: format!("lib-{title}"),
         title: title.to_owned(),
         artists: artists.iter().map(|a| (*a).to_owned()).collect(),
         album: None,
@@ -71,7 +73,7 @@ fn every_row_of_the_shared_match_table() {
             .iter()
             .map(library_track)
             .collect();
-        let chosen = TrackMatcher::best(&track, &library).map(|i| library[i].jellyfin_id.as_str());
+        let chosen = TrackMatcher::best(&track, &library).map(|i| library[i].track_id.as_str());
         assert_eq!(chosen, row["expected"].as_str(), "{}", row["name"]);
     }
 }
@@ -390,11 +392,11 @@ async fn the_sidecar_answers_in_one_request_when_it_can() {
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "matched": 2, "librarySize": 4213,
             "results": [
-                { "jellyfinId": "j1", "confidence": 0.97, "titleScore": 1, "artistScore": 1,
+                { "trackId": "j1", "confidence": 0.97, "titleScore": 1, "artistScore": 1,
                   "durationScore": 1, "title": "Karma Police", "artists": ["Radiohead"],
                   "album": "OK Computer", "durationMs": 264000 },
                 null,
-                { "jellyfinId": "j2", "confidence": 0.9 }
+                { "trackId": "j2", "confidence": 0.9 }
             ]
         })))
         .expect(1)

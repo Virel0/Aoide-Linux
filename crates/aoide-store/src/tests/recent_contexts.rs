@@ -30,7 +30,7 @@ fn the_same_id_under_a_different_kind_is_a_different_thing() {
     let mut list = RecentContextList::default();
     list.remember(album("x", 1));
     list.remember(RecentContext::new(
-        RecentContextKind::JellyfinPlaylist,
+        RecentContextKind::LocalPlaylist,
         "x",
         "List",
         2,
@@ -293,6 +293,29 @@ mod grid {
         assert_eq!(RecentContexts::load(&path), RecentContexts::default());
         std::fs::remove_file(&path).unwrap();
         assert_eq!(RecentContexts::load(&path), RecentContexts::default());
+    }
+
+    /// A kind this build no longer has, such as a playlist from the previous server,
+    /// drops that entry and keeps the rest of the file.
+    #[test]
+    fn an_entry_of_an_unknown_kind_is_skipped_not_the_whole_file() {
+        let path = std::env::temp_dir().join(format!("aoide-recents-{}.json", new_id()));
+        let saved = r#"{"byServer":{"s":{"contexts":[
+            {"kind":"playlistOnAnotherServer","id":"p","name":"Old","lastOpened":3},
+            {"kind":"album","id":"a","name":"Album a","lastOpened":1}]}}}"#;
+        std::fs::write(&path, saved).unwrap();
+        let mut expected = RecentContexts::default();
+        expected.remember("s", album("a", 1));
+        assert_eq!(RecentContexts::load(&path), expected);
+
+        let broken = r#"{"byServer":{"s":{"contexts":[{"kind":"album","id":"a"}]}}}"#;
+        std::fs::write(&path, broken).unwrap();
+        assert_eq!(
+            RecentContexts::load(&path),
+            RecentContexts::default(),
+            "a known kind missing its fields still fails the read"
+        );
+        std::fs::remove_file(&path).unwrap();
     }
 }
 

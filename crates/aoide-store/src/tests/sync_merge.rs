@@ -368,7 +368,7 @@ fn an_item_whose_playlist_is_already_here_is_not_an_orphan() {
         .items(&list.id)
         .unwrap()
         .into_iter()
-        .map(|i| i.jellyfin_id)
+        .map(|i| i.track_id)
         .collect();
     assert_eq!(ids, ["t1"]);
 }

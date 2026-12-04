@@ -67,7 +67,7 @@ impl SidecarError {
     }
 
     /// What the server itself said, for a person to read: Melete's `{"error"}`
-    /// body, a `ProblemDetails` body's `title` and `detail` (the Jellyfin sidecar's
+    /// body, a `ProblemDetails` body's `title` and `detail` (the old sidecar's
     /// shape), or the start of any other body. `None` when the server said nothing.
     pub fn server_text(&self) -> Option<String> {
         let Self::Status {

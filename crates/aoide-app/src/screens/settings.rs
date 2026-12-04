@@ -16,7 +16,7 @@ pub mod account;
 /// A track the listener has flagged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hidden {
-    pub jellyfin_id: String,
+    pub track_id: String,
     pub content_key: String,
     pub title: String,
     pub artist: String,
@@ -142,7 +142,7 @@ pub fn load_hidden(store: &crate::store_worker::StoreHandle, key: u64) -> Task<A
                                         |t| t.title.clone(),
                                     ),
                                     artist: track.map(|t| t.artist).unwrap_or_default(),
-                                    jellyfin_id: flags.jellyfin_id,
+                                    track_id: flags.track_id,
                                     content_key: flags.content_key,
                                     not_interested: flags.not_interested,
                                     dont_count: flags.dont_count,
@@ -439,7 +439,7 @@ fn hidden_section(state: &State, key: u64) -> Element<'_, App> {
                         button(text("Clear").size(13))
                             .style(theme::tonal)
                             .padding([4, 10])
-                            .on_press(message(Message::Unhide(hidden.jellyfin_id.clone()))),
+                            .on_press(message(Message::Unhide(hidden.track_id.clone()))),
                     ]
                     .align_y(Center),
                 );

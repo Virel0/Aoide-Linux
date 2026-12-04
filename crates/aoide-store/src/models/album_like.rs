@@ -11,7 +11,7 @@ use crate::record::{Record, SyncRecord, flag, int, text};
 
 /// A listener's like of an album. The same row and the same whole-row merge as a
 /// track's [`Like`](super::Like), naming the album by `albumId` in place of
-/// `jellyfinId`. Liking an album likes none of its tracks.
+/// `trackId`. Liking an album likes none of its tracks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlbumLike {

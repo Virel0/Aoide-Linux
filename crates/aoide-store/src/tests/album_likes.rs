@@ -86,7 +86,7 @@ fn a_withdrawn_album_like_is_a_tombstone() {
 #[test]
 fn a_track_row_under_the_album_entity_is_quarantined() {
     let store = store();
-    let payload = json!({"id": "T", "jellyfinId": "7", "contentKey": "k", "liked": true,
+    let payload = json!({"id": "T", "trackId": "7", "contentKey": "k", "liked": true,
         "updatedAt": 1, "deleted": false, "originDevice": "web"});
     let report = apply_one(&store, pulled_raw("album_likes", "T", payload, "upsert", 1));
     assert_eq!(report.quarantined_inbound, 1);

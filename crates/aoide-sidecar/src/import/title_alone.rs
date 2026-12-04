@@ -58,7 +58,7 @@ pub(super) async fn rescue<S: LibrarySearch>(library: &S, matches: &mut [ImportM
             each.track.artists.clone_from(&chosen.artists);
             each.track.artist_from_channel = false;
             each.found = Some(MatchedTrack {
-                jellyfin_id: chosen.jellyfin_id.clone(),
+                track_id: chosen.track_id.clone(),
                 title: Some(chosen.title.clone()),
                 artists: chosen.artists.clone(),
                 album: chosen.album.clone(),

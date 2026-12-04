@@ -77,7 +77,7 @@ fn a_rescan_is_only_repaired_once_the_retired_ids_leave_the_cache() {
             .items(&list.id)
             .unwrap()
             .into_iter()
-            .map(|i| i.jellyfin_id)
+            .map(|i| i.track_id)
             .collect()
     };
     assert_eq!(ids(&store), ["old-1", "old-2"]);

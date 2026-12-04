@@ -67,24 +67,24 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn finish_counts(&self, jellyfin_ids: &[String]) -> Result<HashMap<String, FinishCounts>> {
-        let mut found: HashMap<String, FinishCounts> = jellyfin_ids
+    pub fn finish_counts(&self, track_ids: &[String]) -> Result<HashMap<String, FinishCounts>> {
+        let mut found: HashMap<String, FinishCounts> = track_ids
             .iter()
             .map(|id| (id.clone(), FinishCounts::default()))
             .collect();
-        if jellyfin_ids.is_empty() {
+        if track_ids.is_empty() {
             return Ok(found);
         }
         let measured: Vec<(String, FinishCounts)> = self.read(|conn| {
             let mut rows = Vec::new();
-            for chunk in jellyfin_ids.chunks(MAX_PARAMETERS) {
+            for chunk in track_ids.chunks(MAX_PARAMETERS) {
                 let mut statement = conn.prepare(&format!(
-                    "SELECT jellyfinId, COUNT(*) AS starts, \
+                    "SELECT trackId, COUNT(*) AS starts, \
                             SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS completed \
                      FROM playEvent \
                      WHERE endedAt IS NOT NULL AND (completed = 1 OR skipped = 1) \
-                       AND jellyfinId IN ({}) \
-                     GROUP BY jellyfinId",
+                       AND trackId IN ({}) \
+                     GROUP BY trackId",
                     placeholders(chunk.len())
                 ))?;
                 let mapped = statement.query_map(params_from_iter(chunk), |row| {
@@ -108,9 +108,9 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn finish_rate(&self, jellyfin_ids: &[String]) -> Result<Option<f64>> {
+    pub fn finish_rate(&self, track_ids: &[String]) -> Result<Option<f64>> {
         Ok(FinishRate::rate_over(
-            self.finish_counts(jellyfin_ids)?.into_values(),
+            self.finish_counts(track_ids)?.into_values(),
         ))
     }
 }

@@ -121,6 +121,6 @@ pub(crate) fn item_ids(store: &Store, playlist_id: &str) -> Vec<String> {
         .items(playlist_id)
         .expect("items")
         .into_iter()
-        .map(|i| i.jellyfin_id)
+        .map(|i| i.track_id)
         .collect()
 }

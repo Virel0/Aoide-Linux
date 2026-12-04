@@ -48,12 +48,12 @@ fn a_chosen_picture_beats_a_chosen_album_beats_the_first_track() {
     );
 
     let mut row = store.playlist(&list.id).unwrap().unwrap();
-    row.source_jellyfin_id = Some("jf-playlist".into());
+    row.source_playlist_id = Some("jf-playlist".into());
     store.record(row, false, now).unwrap();
     assert_eq!(
         cover(&store, &list.id),
         PlaylistCover::FirstTrack("album-1".into()),
-        "the Jellyfin playlist it came from is no cover"
+        "the playlist it was imported from is no cover"
     );
 
     store.set_artwork(Some("album-9"), &list.id, now).unwrap();

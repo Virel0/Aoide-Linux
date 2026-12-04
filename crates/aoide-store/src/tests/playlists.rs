@@ -1,5 +1,5 @@
-//! Port of `PlaylistsTests.swift`: "Playlist and folder editing", "Importing from
-//! Jellyfin", "Playlist covers", "Cover blobs", "Import for export adoption" and
+//! Port of `PlaylistsTests.swift`: "Playlist and folder editing", importing from the
+//! previous server, "Playlist covers", "Cover blobs", "Import for export adoption" and
 //! "Covers that reach the server".
 
 use std::collections::HashSet;
@@ -22,7 +22,7 @@ fn cache(store: &Store, pairs: &[(&str, &str)]) {
 }
 
 fn ids(items: &[PlaylistItem]) -> Vec<&str> {
-    items.iter().map(|item| item.jellyfin_id.as_str()).collect()
+    items.iter().map(|item| item.track_id.as_str()).collect()
 }
 
 fn names(lists: &[Playlist]) -> Vec<&str> {
@@ -531,7 +531,7 @@ fn a_track_that_matches_nothing_is_marked_never_deleted() {
     let items = store.items(&list.id).unwrap();
     assert_eq!(items.len(), 2);
     let missing = items.iter().find(|i| i.is_unresolved()).unwrap();
-    assert_eq!(missing.linked_jellyfin_id(), "old-2");
+    assert_eq!(missing.linked_track_id(), "old-2");
     assert_eq!(missing.content_key, "k2");
 
     let ops = pending(&store).len();
@@ -573,7 +573,7 @@ fn a_marked_track_is_unmarked_when_the_drive_comes_back() {
     );
     let item = store.items(&list.id).unwrap().remove(0);
     assert!(!item.is_unresolved());
-    assert_eq!(item.jellyfin_id, "old-1");
+    assert_eq!(item.track_id, "old-1");
 }
 
 /// The first launch has an empty cache and a full library; a naive relink marks all.

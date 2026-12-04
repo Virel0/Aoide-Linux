@@ -97,11 +97,7 @@ fn albums_songs_and_aoide_playlists_can_be_queued_from_their_tile() {
         of(RecentContextKind::LocalPlaylist),
         Some(Collection::Playlist("x".into()))
     );
-    for kind in [
-        RecentContextKind::Station,
-        RecentContextKind::JellyfinPlaylist,
-        RecentContextKind::Mix,
-    ] {
+    for kind in [RecentContextKind::Station, RecentContextKind::Mix] {
         assert_eq!(of(kind), None, "{kind:?}");
     }
 }

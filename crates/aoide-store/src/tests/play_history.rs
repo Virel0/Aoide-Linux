@@ -327,9 +327,7 @@ fn top_tracks_rank_by_qualifying_plays_and_ties_break_deterministically() {
     }
     let top = store.top_tracks(0, 3).unwrap();
     assert_eq!(
-        top.iter()
-            .map(|t| t.jellyfin_id.as_str())
-            .collect::<Vec<_>>(),
+        top.iter().map(|t| t.track_id.as_str()).collect::<Vec<_>>(),
         ["c", "a", "b"]
     );
     assert_eq!(
@@ -456,7 +454,7 @@ fn a_recap_totals_the_window_and_names_the_busiest_day() {
         recap
             .top_tracks
             .iter()
-            .map(|t| t.jellyfin_id.as_str())
+            .map(|t| t.track_id.as_str())
             .collect::<Vec<_>>(),
         ["t1", "t2", "t9"]
     );

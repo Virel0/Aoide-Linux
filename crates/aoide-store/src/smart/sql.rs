@@ -49,18 +49,18 @@ impl SmartQuery {
         let skip = PlayDefinition::counts_as_skip("e", "d");
         let sql = format!(
             "WITH history AS ( \
-                SELECT e.jellyfinId AS jellyfinId, \
+                SELECT e.trackId AS trackId, \
                        SUM(CASE WHEN {play} THEN 1 ELSE 0 END) AS playCount, \
                        SUM(CASE WHEN {skip} THEN 1 ELSE 0 END) AS skipCount, \
                        MAX(CASE WHEN {play} THEN e.startedAt END) AS lastPlayed, \
                        MIN(CASE WHEN {play} THEN e.startedAt END) AS firstPlayed \
-                FROM playEvent e LEFT JOIN track d ON d.jellyfinId = e.jellyfinId \
-                GROUP BY e.jellyfinId \
+                FROM playEvent e LEFT JOIN track d ON d.trackId = e.trackId \
+                GROUP BY e.trackId \
              ) \
-             SELECT t.jellyfinId FROM track t \
-             LEFT JOIN history h ON h.jellyfinId = t.jellyfinId \
-             LEFT JOIN \"like\" l ON l.jellyfinId = t.jellyfinId AND l.deleted = 0 \
-             LEFT JOIN trackFlags f ON f.jellyfinId = t.jellyfinId AND f.deleted = 0 \
+             SELECT t.trackId FROM track t \
+             LEFT JOIN history h ON h.trackId = t.trackId \
+             LEFT JOIN \"like\" l ON l.trackId = t.trackId AND l.deleted = 0 \
+             LEFT JOIN trackFlags f ON f.trackId = t.trackId AND f.deleted = 0 \
              WHERE COALESCE(f.notInterested, 0) = 0 AND ({filter}) \
              ORDER BY {order} {tail}",
             order = order(rules.sort)?,
@@ -206,11 +206,11 @@ fn wildcarded(text: &str, prefix: bool) -> SqlValue {
     SqlValue::Text(format!("{}{escaped}%", if prefix { "%" } else { "" }))
 }
 
-/// There is always an order, with `jellyfinId` as the tiebreak, so a LIMIT takes the
+/// There is always an order, with `trackId` as the tiebreak, so a LIMIT takes the
 /// same subset every time.
 fn order(sort: Option<Sort>) -> std::result::Result<String, SmartPlaylistError> {
     let Some(sort) = sort else {
-        return Ok("t.title COLLATE NOCASE, t.jellyfinId".to_owned());
+        return Ok("t.title COLLATE NOCASE, t.trackId".to_owned());
     };
     // A track has any number of genres; "sorted by genre" has no answer.
     if sort.field == Field::Genre {
@@ -222,7 +222,7 @@ fn order(sort: Option<Sort>) -> std::result::Result<String, SmartPlaylistError> 
         column(sort.field).to_owned()
     };
     Ok(format!(
-        "{expression} {}, t.jellyfinId",
+        "{expression} {}, t.trackId",
         if sort.dir == SortDirection::Asc {
             "ASC"
         } else {

@@ -42,7 +42,7 @@ pub fn library_track(item: &Item) -> LibraryTrack {
         artists.push(album_artist.clone());
     }
     LibraryTrack {
-        jellyfin_id: item.id.clone(),
+        track_id: item.id.clone(),
         title: item.name.clone(),
         artists,
         album: item.album.clone(),
@@ -410,7 +410,7 @@ mod tests {
                 ImportMatch {
                     track: track("Lantern", "Mara Vey"),
                     found: Some(MatchedTrack {
-                        jellyfin_id: "t1".into(),
+                        track_id: "t1".into(),
                         title: Some("Lantern".into()),
                         artists: vec!["Mara Vey".into()],
                         album: None,

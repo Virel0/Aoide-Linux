@@ -62,13 +62,13 @@ fn fresh(existing: &[PlaylistItem], source: Vec<Song>) -> Vec<Song> {
     for item in existing {
         match &item.pending {
             Some(song) if item.is_waiting() => seen.waiting(song),
-            _ => seen.track(item.linked_jellyfin_id(), &item.content_key),
+            _ => seen.track(item.linked_track_id(), &item.content_key),
         };
     }
     source
         .into_iter()
         .filter(|song| match song {
-            Song::Track(link) => seen.track(linked(&link.jellyfin_id), &link.content_key),
+            Song::Track(link) => seen.track(linked(&link.track_id), &link.content_key),
             Song::Waiting(pending) => seen.waiting(pending),
         })
         .collect()
@@ -172,15 +172,15 @@ impl Store {
             return Ok(ids
                 .iter()
                 .filter_map(|id| cached.get(id))
-                .map(|row| Song::Track(TrackLink::new(&row.jellyfin_id, &row.content_key)))
+                .map(|row| Song::Track(TrackLink::new(&row.track_id, &row.content_key)))
                 .collect());
         }
         Ok(self
             .items(&source.id)?
             .into_iter()
             .map(|item| match item.pending {
-                Some(song) if item.jellyfin_id.is_empty() => Song::Waiting(song),
-                _ => Song::Track(TrackLink::new(item.jellyfin_id, item.content_key)),
+                Some(song) if item.track_id.is_empty() => Song::Waiting(song),
+                _ => Song::Track(TrackLink::new(item.track_id, item.content_key)),
             })
             .collect())
     }

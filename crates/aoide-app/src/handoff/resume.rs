@@ -192,11 +192,6 @@ pub async fn resume(
     let (items, source) = match context.kind {
         RecentContextKind::Album => return album(&client, context).await,
         RecentContextKind::Song => return song(&client, context).await,
-        RecentContextKind::JellyfinPlaylist => {
-            return Err(
-                "That playlist was on the Jellyfin server, which Melete replaced.".to_owned(),
-            );
-        }
         RecentContextKind::LocalPlaylist => local_playlist(&client, &store, &context).await?,
         RecentContextKind::Station => (
             crate::radio::tune(client, sidecar, store, station_seed(&context)).await?,
@@ -294,9 +289,7 @@ pub async fn tile_tracks(
             .await
             .map_err(describe)?,
         RecentContextKind::LocalPlaylist => local_playlist(&client, &store, &context).await?.0,
-        RecentContextKind::JellyfinPlaylist
-        | RecentContextKind::Station
-        | RecentContextKind::Mix => Vec::new(),
+        RecentContextKind::Station | RecentContextKind::Mix => Vec::new(),
     };
     Ok(items.iter().map(TrackMeta::from_item).collect())
 }
@@ -351,7 +344,7 @@ pub fn local_playlist_ids(
         .iter()
         // A song not in the library yet has no track to play.
         .filter(|item| !item.is_unresolved() && !item.is_waiting())
-        .map(|item| item.linked_jellyfin_id().to_owned())
+        .map(|item| item.linked_track_id().to_owned())
         .collect();
     Ok(Some((ids, false)))
 }

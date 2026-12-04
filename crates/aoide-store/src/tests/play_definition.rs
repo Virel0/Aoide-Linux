@@ -93,7 +93,7 @@ fn stats_set(store: &Store, count: i64, pick: fn(&TrackStats) -> i64) -> BTreeSe
         .unwrap()
         .into_values()
         .filter(|stats| pick(stats) == count)
-        .map(|stats| stats.jellyfin_id)
+        .map(|stats| stats.track_id)
         .collect()
 }
 

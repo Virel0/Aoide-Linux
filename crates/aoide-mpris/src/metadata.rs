@@ -71,7 +71,7 @@ fn clean_all(texts: &[String]) -> Vec<String> {
     texts.iter().map(|t| clean(t)).collect()
 }
 
-/// Query parameter names that carry a Jellyfin- or Emby-style credential.
+/// Query parameter names that carry a media-server style credential.
 const CREDENTIAL_PARAMS: &[&str] = &[
     "api_key",
     "apikey",

@@ -25,6 +25,7 @@ mod handoff;
 mod history;
 mod images;
 mod json;
+pub mod legacy_wire;
 mod merge;
 mod models;
 mod pending_replay;

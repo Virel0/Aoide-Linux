@@ -26,6 +26,7 @@ mod taste_parity;
 mod taste_profile;
 mod track_cache;
 mod track_flags;
+mod track_id_migration;
 mod waiting;
 mod waiting_replay;
 

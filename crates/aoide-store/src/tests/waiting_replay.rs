@@ -5,6 +5,7 @@
 use serde_json::json;
 
 use super::{all, fetch, store};
+use crate::legacy_wire;
 use crate::quarantine::{QuarantinedOp, SyncDirection};
 use crate::record::Record;
 use crate::{PlaylistItem, PullResponse, Store, SyncPolicy};
@@ -37,7 +38,7 @@ fn left_by_an_older_build() -> Store {
                     entity: op.entity.clone(),
                     entity_id: op.entity_id.clone(),
                     direction: SyncDirection::Inbound.as_str().to_owned(),
-                    reason: "missing field `jellyfinId`".into(),
+                    reason: format!("missing field `{}`", legacy_wire::TRACK_ID),
                     payload: op.payload.to_string(),
                     quarantined_at: SET_ASIDE,
                     operation: None,
@@ -83,7 +84,7 @@ fn a_track_swapped_in_since_wins_and_the_held_copy_still_leaves() {
     let mut fields: serde_json::Value = serde_json::from_str(&held.payload).unwrap();
     let object = fields.as_object_mut().unwrap();
     object.remove("pending");
-    object.insert("jellyfinId".into(), json!("9"));
+    object.insert("trackId".into(), json!("9"));
     object.insert(
         "contentKey".into(),
         json!("radiohead|ok computer|no surprises|228"),
@@ -95,7 +96,7 @@ fn a_track_swapped_in_since_wins_and_the_held_copy_still_leaves() {
     replay(&store);
     let kept: PlaylistItem = fetch(&store, ON_ITS_WAY).unwrap();
     assert!(!kept.is_waiting());
-    assert_eq!(kept.jellyfin_id, "9");
+    assert_eq!(kept.track_id, "9");
     assert!(
         all::<QuarantinedOp>(&store).is_empty(),
         "both left quarantine"

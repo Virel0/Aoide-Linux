@@ -117,7 +117,7 @@ fn a_period_recap_counts_from_its_start_and_names_the_busiest_day_as_a_date() {
     assert_eq!(month.distinct_albums, 2);
     assert_eq!(month.unattributed_plays, 1);
     assert_eq!(month.hours(), hours_listened(6 * 200_000));
-    assert_eq!(month.top_tracks[0].jellyfin_id, "t1");
+    assert_eq!(month.top_tracks[0].track_id, "t1");
     assert_eq!(month.top_artists[0].artist, "Aphex Twin");
     assert_eq!(month.top_albums[0].album, "SAW");
     // Bucketed in UTC here: the 23:30 and the 00:30 fall on two different days.

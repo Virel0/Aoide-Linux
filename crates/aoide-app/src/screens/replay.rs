@@ -171,7 +171,7 @@ impl State {
             Message::Recap(period, result) => {
                 let ids: Vec<String> = result
                     .as_ref()
-                    .map(|r| r.top_tracks.iter().map(|t| t.jellyfin_id.clone()).collect())
+                    .map(|r| r.top_tracks.iter().map(|t| t.track_id.clone()).collect())
                     .unwrap_or_default();
                 self.recap = Load::from(result.map(|r| *r));
                 if ids.is_empty() {

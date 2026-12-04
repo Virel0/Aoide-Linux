@@ -305,8 +305,8 @@ impl Store {
             let mut firsts = HashMap::new();
             for chunk in playlist_ids.chunks(MAX_PARAMETERS) {
                 let mut statement = conn.prepare(&format!(
-                    "SELECT i.playlistId, i.jellyfinId, t.albumId FROM playlistItem i \
-                     LEFT JOIN track t ON t.jellyfinId = i.jellyfinId \
+                    "SELECT i.playlistId, i.trackId, t.albumId FROM playlistItem i \
+                     LEFT JOIN track t ON t.trackId = i.trackId \
                      WHERE i.deleted = 0 AND i.pending IS NULL AND i.playlistId IN ({}) \
                      ORDER BY i.playlistId, i.position, i.rowid",
                     placeholders(chunk.len())

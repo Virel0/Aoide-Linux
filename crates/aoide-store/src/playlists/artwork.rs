@@ -58,7 +58,7 @@ impl Store {
             for chunk in playlist_ids.chunks(crate::history::MAX_PARAMETERS) {
                 let mut statement = conn.prepare(&format!(
                     "SELECT i.playlistId, t.albumId FROM playlistItem i \
-                     JOIN track t ON t.jellyfinId = i.jellyfinId \
+                     JOIN track t ON t.trackId = i.trackId \
                      WHERE i.deleted = 0 AND t.albumId IS NOT NULL AND i.playlistId IN ({}) \
                      ORDER BY i.playlistId, i.position",
                     placeholders(chunk.len())

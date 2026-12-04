@@ -2,7 +2,7 @@
 
 use reqwest::Url;
 
-/// Query parameters that carry a credential (Jellyfin- and Emby-style, generic
+/// Query parameters that carry a credential (media-server style, generic
 /// OAuth). Compared case-insensitively.
 const CREDENTIAL_PARAMS: &[&str] = &[
     "api_key",

@@ -61,18 +61,12 @@ impl PlayRecorder {
         let _ = store.cache_tracks(std::slice::from_ref(track));
 
         if store
-            .flags(&track.jellyfin_id)?
+            .flags(&track.track_id)?
             .is_some_and(|flags| flags.dont_count)
         {
             return Ok(());
         }
-        let event = store.begin_play(
-            &track.jellyfin_id,
-            &track.content_key,
-            source,
-            activity,
-            now,
-        )?;
+        let event = store.begin_play(&track.track_id, &track.content_key, source, activity, now)?;
         self.open = Some(OpenPlay {
             event,
             entry,
@@ -153,7 +147,7 @@ mod tests {
         store
             .read(|conn| {
                 let mut statement = conn.prepare(
-                    "SELECT msPlayed, completed, skipped FROM playEvent WHERE jellyfinId = ? ORDER BY startedAt",
+                    "SELECT msPlayed, completed, skipped FROM playEvent WHERE trackId = ? ORDER BY startedAt",
                 )?;
                 let rows = statement.query_map([id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
                 rows.collect()
@@ -234,7 +228,7 @@ mod tests {
         let tag: Option<String> = store
             .read(|conn| {
                 conn.query_row(
-                    "SELECT activity FROM playEvent WHERE jellyfinId = 'a'",
+                    "SELECT activity FROM playEvent WHERE trackId = 'a'",
                     [],
                     |row| row.get(0),
                 )

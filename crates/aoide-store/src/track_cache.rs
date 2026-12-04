@@ -41,20 +41,20 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn cached_tracks(&self, jellyfin_ids: &[String]) -> Result<HashMap<String, TrackRef>> {
-        if jellyfin_ids.is_empty() {
+    pub fn cached_tracks(&self, track_ids: &[String]) -> Result<HashMap<String, TrackRef>> {
+        if track_ids.is_empty() {
             return Ok(HashMap::new());
         }
         self.read(|conn| {
             let mut found = HashMap::new();
-            for chunk in jellyfin_ids.chunks(MAX_PARAMETERS) {
+            for chunk in track_ids.chunks(MAX_PARAMETERS) {
                 let rows = TrackRef::fetch_where(
                     conn,
-                    &format!("jellyfinId IN ({})", placeholders(chunk.len())),
+                    &format!("trackId IN ({})", placeholders(chunk.len())),
                     params_from_iter(chunk),
                 )?;
                 for row in rows {
-                    found.insert(row.jellyfin_id.clone(), row);
+                    found.insert(row.track_id.clone(), row);
                 }
             }
             Ok(found)
@@ -72,9 +72,9 @@ impl Store {
     pub fn played_ids_missing_from_cache(&self) -> Result<Vec<String>> {
         self.read(|conn| {
             let mut statement = conn.prepare(
-                "SELECT DISTINCT e.jellyfinId FROM playEvent e \
-                 WHERE NOT EXISTS (SELECT 1 FROM track t WHERE t.jellyfinId = e.jellyfinId) \
-                 ORDER BY e.jellyfinId",
+                "SELECT DISTINCT e.trackId FROM playEvent e \
+                 WHERE NOT EXISTS (SELECT 1 FROM track t WHERE t.trackId = e.trackId) \
+                 ORDER BY e.trackId",
             )?;
             let ids = statement.query_map([], |row| row.get(0))?;
             ids.collect()

@@ -23,7 +23,7 @@ pub(crate) const MAX_PARAMETERS: usize = 400;
 
 /// Every aggregate reads the track cache through this one alias, so the play and skip
 /// fragments always have a `t` to take the duration from.
-const EVENTS_WITH_TRACK: &str = "FROM playEvent e LEFT JOIN track t ON t.jellyfinId = e.jellyfinId";
+const EVENTS_WITH_TRACK: &str = "FROM playEvent e LEFT JOIN track t ON t.trackId = e.trackId";
 
 /// A single album, keyed. Unit separator cannot appear in a tag, so two real albums
 /// never merge on a printable separator.
@@ -41,7 +41,7 @@ fn qualifies_as_skip() -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrackStats {
     /// The track.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// Events that qualified as plays.
     pub play_count: i64,
     /// Events that qualified as skips.
@@ -59,9 +59,9 @@ pub struct TrackStats {
 
 impl TrackStats {
     /// A track nothing is known about.
-    pub fn empty(jellyfin_id: impl Into<String>) -> Self {
+    pub fn empty(track_id: impl Into<String>) -> Self {
         Self {
-            jellyfin_id: jellyfin_id.into(),
+            track_id: track_id.into(),
             play_count: 0,
             skip_count: 0,
             total_ms_played: 0,
@@ -82,7 +82,7 @@ impl TrackStats {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrackPlays {
     /// The track.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// Events that qualified as plays.
     pub play_count: i64,
 }
@@ -158,14 +158,14 @@ impl Store {
     /// Fails when the database does; nothing is written then.
     pub fn begin_play(
         &self,
-        jellyfin_id: &str,
+        track_id: &str,
         content_key: &str,
         source: PlaySource,
         activity: Option<Activity>,
         now: Millis,
     ) -> Result<PlayEvent> {
         self.append(
-            PlayEvent::new(jellyfin_id, content_key, now, self.device_id())
+            PlayEvent::new(track_id, content_key, now, self.device_id())
                 .with_source(source)
                 .with_activity(activity),
         )
@@ -234,7 +234,7 @@ impl Store {
         let played = ms_played.max(0);
         self.append(
             PlayEvent::new(
-                &track.jellyfin_id,
+                &track.track_id,
                 &track.content_key,
                 started_at,
                 self.device_id(),
@@ -257,21 +257,21 @@ impl Store {
     /// Fails when the database does.
     pub fn finish_counts_by_activity(
         &self,
-        jellyfin_ids: &[String],
+        track_ids: &[String],
     ) -> Result<HashMap<Activity, FinishCounts>> {
         let mut by_activity: HashMap<Activity, FinishCounts> = HashMap::new();
-        if jellyfin_ids.is_empty() {
+        if track_ids.is_empty() {
             return Ok(by_activity);
         }
         let rows: Vec<(String, FinishCounts)> = self.read(|conn| {
             let mut found = Vec::new();
-            for chunk in jellyfin_ids.chunks(MAX_PARAMETERS) {
+            for chunk in track_ids.chunks(MAX_PARAMETERS) {
                 let mut statement = conn.prepare(&format!(
                     "SELECT activity, COUNT(*) AS starts, \
                             SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS completed \
                      FROM playEvent \
                      WHERE endedAt IS NOT NULL AND (completed = 1 OR skipped = 1) \
-                       AND activity IS NOT NULL AND jellyfinId IN ({}) \
+                       AND activity IS NOT NULL AND trackId IN ({}) \
                      GROUP BY activity",
                     placeholders(chunk.len())
                 ))?;
@@ -306,8 +306,8 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn play_count(&self, jellyfin_id: &str) -> Result<i64> {
-        Ok(self.stats(jellyfin_id)?.play_count)
+    pub fn play_count(&self, track_id: &str) -> Result<i64> {
+        Ok(self.stats(track_id)?.play_count)
     }
 
     /// The batched query with one id, so a count on a row and the sheet behind it
@@ -316,12 +316,12 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn stats(&self, jellyfin_id: &str) -> Result<TrackStats> {
-        let ids = [jellyfin_id.to_owned()];
+    pub fn stats(&self, track_id: &str) -> Result<TrackStats> {
+        let ids = [track_id.to_owned()];
         Ok(self
             .stats_for(&ids)?
-            .remove(jellyfin_id)
-            .unwrap_or_else(|| TrackStats::empty(jellyfin_id)))
+            .remove(track_id)
+            .unwrap_or_else(|| TrackStats::empty(track_id)))
     }
 
     /// Stats for many tracks in one query. Every requested id comes back, zeroed if it
@@ -330,16 +330,16 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn stats_for(&self, jellyfin_ids: &[String]) -> Result<HashMap<String, TrackStats>> {
-        if jellyfin_ids.is_empty() {
+    pub fn stats_for(&self, track_ids: &[String]) -> Result<HashMap<String, TrackStats>> {
+        if track_ids.is_empty() {
             return Ok(HashMap::new());
         }
         let found = self.read(|conn| {
             let mut found: HashMap<String, TrackStats> = HashMap::new();
             let (play, skip) = (qualifies_as_play(), qualifies_as_skip());
-            for chunk in jellyfin_ids.chunks(MAX_PARAMETERS) {
+            for chunk in track_ids.chunks(MAX_PARAMETERS) {
                 let sql = format!(
-                    "SELECT e.jellyfinId AS jellyfinId, \
+                    "SELECT e.trackId AS trackId, \
                             SUM(CASE WHEN {play} THEN 1 ELSE 0 END) AS playCount, \
                             SUM(CASE WHEN {skip} THEN 1 ELSE 0 END) AS skipCount, \
                             COALESCE(SUM(e.msPlayed), 0) AS totalMsPlayed, \
@@ -347,14 +347,14 @@ impl Store {
                             MAX(CASE WHEN {play} THEN e.startedAt END) AS lastPlayedAt, \
                             MAX(e.startedAt) AS lastStartedAt \
                      {EVENTS_WITH_TRACK} \
-                     WHERE e.jellyfinId IN ({}) \
-                     GROUP BY e.jellyfinId",
+                     WHERE e.trackId IN ({}) \
+                     GROUP BY e.trackId",
                     placeholders(chunk.len())
                 );
                 let mut statement = conn.prepare(&sql)?;
                 let rows = statement.query_map(params_from_iter(chunk), |row| {
                     Ok(TrackStats {
-                        jellyfin_id: row.get("jellyfinId")?,
+                        track_id: row.get("trackId")?,
                         play_count: row.get("playCount")?,
                         skip_count: row.get("skipCount")?,
                         total_ms_played: row.get("totalMsPlayed")?,
@@ -365,12 +365,12 @@ impl Store {
                 })?;
                 for row in rows {
                     let stats = row?;
-                    found.insert(stats.jellyfin_id.clone(), stats);
+                    found.insert(stats.track_id.clone(), stats);
                 }
             }
             Ok(found)
         })?;
-        Ok(jellyfin_ids
+        Ok(track_ids
             .iter()
             .map(|id| {
                 (
@@ -390,8 +390,8 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn skip_rate(&self, jellyfin_id: &str) -> Result<Option<f64>> {
-        let stats = self.stats(jellyfin_id)?;
+    pub fn skip_rate(&self, track_id: &str) -> Result<Option<f64>> {
+        let stats = self.stats(track_id)?;
         let decided = stats.play_count + stats.skip_count;
         if decided < PlayClassifier::MINIMUM_SKIP_SAMPLE {
             return Ok(None);
@@ -445,7 +445,7 @@ impl Store {
     pub fn recently_played(&self, limit: usize) -> Result<Vec<String>> {
         self.read(|conn| {
             let mut statement = conn.prepare(
-                "SELECT e.jellyfinId FROM playEvent e GROUP BY e.jellyfinId \
+                "SELECT e.trackId FROM playEvent e GROUP BY e.trackId \
                  ORDER BY MAX(e.startedAt) DESC LIMIT ?",
             )?;
             let rows = statement.query_map([sql_limit(limit)], |row| row.get(0))?;
@@ -477,7 +477,7 @@ impl Store {
             let play = qualifies_as_play();
             let (total_plays, distinct_tracks, distinct_artists, distinct_albums) = conn.query_row(
                 &format!(
-                    "SELECT COUNT(*), COUNT(DISTINCT e.jellyfinId), COUNT(DISTINCT t.artist), \
+                    "SELECT COUNT(*), COUNT(DISTINCT e.trackId), COUNT(DISTINCT t.artist), \
                             COUNT(DISTINCT {ALBUM_KEY}) \
                      {EVENTS_WITH_TRACK} \
                      WHERE e.startedAt >= ? AND e.startedAt < ? AND {play}"
@@ -530,14 +530,14 @@ fn top_tracks(
     limit: usize,
 ) -> rusqlite::Result<Vec<TrackPlays>> {
     let mut statement = conn.prepare(&format!(
-        "SELECT e.jellyfinId, COUNT(*) AS playCount {EVENTS_WITH_TRACK} \
+        "SELECT e.trackId, COUNT(*) AS playCount {EVENTS_WITH_TRACK} \
          WHERE e.startedAt >= ? AND e.startedAt < ? AND {} \
-         GROUP BY e.jellyfinId ORDER BY playCount DESC, e.jellyfinId LIMIT ?",
+         GROUP BY e.trackId ORDER BY playCount DESC, e.trackId LIMIT ?",
         qualifies_as_play()
     ))?;
     let rows = statement.query_map(params![from, to, sql_limit(limit)], |row| {
         Ok(TrackPlays {
-            jellyfin_id: row.get(0)?,
+            track_id: row.get(0)?,
             play_count: row.get(1)?,
         })
     })?;
@@ -554,7 +554,7 @@ fn top_artists(
 ) -> rusqlite::Result<Vec<ArtistPlays>> {
     let mut statement = conn.prepare(&format!(
         "SELECT t.artist, COUNT(*) AS playCount \
-         FROM playEvent e JOIN track t ON t.jellyfinId = e.jellyfinId \
+         FROM playEvent e JOIN track t ON t.trackId = e.trackId \
          WHERE e.startedAt >= ? AND e.startedAt < ? AND {} \
          GROUP BY t.artist ORDER BY playCount DESC, t.artist LIMIT ?",
         qualifies_as_play()
@@ -576,7 +576,7 @@ fn top_albums(
 ) -> rusqlite::Result<Vec<AlbumPlays>> {
     let mut statement = conn.prepare(&format!(
         "SELECT t.album, COALESCE(t.albumArtist, t.artist) AS artist, COUNT(*) AS playCount \
-         FROM playEvent e JOIN track t ON t.jellyfinId = e.jellyfinId \
+         FROM playEvent e JOIN track t ON t.trackId = e.trackId \
          WHERE e.startedAt >= ? AND e.startedAt < ? AND {} \
          GROUP BY {ALBUM_KEY} ORDER BY playCount DESC, t.album LIMIT ?",
         qualifies_as_play()
@@ -595,7 +595,7 @@ fn unattributed_plays(conn: &Connection, from: Millis, to: Millis) -> rusqlite::
     conn.query_row(
         &format!(
             "SELECT COUNT(*) {EVENTS_WITH_TRACK} \
-             WHERE e.startedAt >= ? AND e.startedAt < ? AND t.jellyfinId IS NULL AND {}",
+             WHERE e.startedAt >= ? AND e.startedAt < ? AND t.trackId IS NULL AND {}",
             qualifies_as_play()
         ),
         params![from, to],
@@ -647,16 +647,16 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn play_weights(&self, jellyfin_ids: &[String]) -> Result<HashMap<String, f64>> {
-        if jellyfin_ids.is_empty() {
+    pub fn play_weights(&self, track_ids: &[String]) -> Result<HashMap<String, f64>> {
+        if track_ids.is_empty() {
             return Ok(HashMap::new());
         }
-        let stats = self.stats_for(jellyfin_ids)?;
+        let stats = self.stats_for(track_ids)?;
         let likes: HashMap<String, bool> = self.read(|conn| {
             let mut found = HashMap::new();
-            for chunk in jellyfin_ids.chunks(MAX_PARAMETERS) {
+            for chunk in track_ids.chunks(MAX_PARAMETERS) {
                 let mut statement = conn.prepare(&format!(
-                    "SELECT jellyfinId, liked FROM \"like\" WHERE deleted = 0 AND jellyfinId IN ({})",
+                    "SELECT trackId, liked FROM \"like\" WHERE deleted = 0 AND trackId IN ({})",
                     placeholders(chunk.len())
                 ))?;
                 let rows = statement.query_map(params_from_iter(chunk), |row| {
@@ -669,7 +669,7 @@ impl Store {
             }
             Ok(found)
         })?;
-        Ok(jellyfin_ids
+        Ok(track_ids
             .iter()
             .map(|id| {
                 let (plays, skips) = stats
