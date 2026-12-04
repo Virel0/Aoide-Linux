@@ -54,7 +54,7 @@ pub struct PlayEvent {
     /// The row id.
     pub id: String,
     /// The track's id when it was played.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// The track's [`ContentKey`](crate::ContentKey), which still finds it after a rescan.
     pub content_key: String,
     /// When the listen began, in milliseconds since the epoch.
@@ -83,14 +83,14 @@ pub struct PlayEvent {
 impl PlayEvent {
     /// A listen that has just begun, from an unknown source, with a fresh id.
     pub fn new(
-        jellyfin_id: impl Into<String>,
+        track_id: impl Into<String>,
         content_key: impl Into<String>,
         started_at: Millis,
         origin_device: impl Into<String>,
     ) -> Self {
         Self {
             id: new_id(),
-            jellyfin_id: jellyfin_id.into(),
+            track_id: track_id.into(),
             content_key: content_key.into(),
             started_at,
             ended_at: None,
@@ -142,7 +142,7 @@ impl Record for PlayEvent {
     const KEY: &'static str = "id";
     const COLUMNS: &'static [&'static str] = &[
         "id",
-        "jellyfinId",
+        "trackId",
         "contentKey",
         "startedAt",
         "endedAt",
@@ -157,7 +157,7 @@ impl Record for PlayEvent {
     fn from_row(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
             id: row.get("id")?,
-            jellyfin_id: row.get("jellyfinId")?,
+            track_id: row.get("trackId")?,
             content_key: row.get("contentKey")?,
             started_at: row.get("startedAt")?,
             ended_at: row.get("endedAt")?,
@@ -173,7 +173,7 @@ impl Record for PlayEvent {
     fn values(&self) -> Vec<SqlValue> {
         vec![
             text(&self.id),
-            text(&self.jellyfin_id),
+            text(&self.track_id),
             text(&self.content_key),
             int(self.started_at),
             opt_int(self.ended_at),

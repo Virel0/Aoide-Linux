@@ -73,7 +73,7 @@ async fn a_move_writes_one_entry_and_lands_where_shown() {
                 .items(&list.id)
                 .unwrap()
                 .into_iter()
-                .map(|i| i.jellyfin_id)
+                .map(|i| i.track_id)
                 .collect();
             assert_eq!(order, ["a", "x", "c", "b"]);
         })

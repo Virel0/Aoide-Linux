@@ -109,7 +109,7 @@ async fn fill_batch(
         .iter()
         .map(|item| TrackMeta::from_item(item).track_ref(now))
         .collect();
-    let found: HashSet<&str> = rows.iter().map(|r| r.jellyfin_id.as_str()).collect();
+    let found: HashSet<&str> = rows.iter().map(|r| r.track_id.as_str()).collect();
     filled.gone.extend(
         batch
             .iter()
@@ -194,7 +194,7 @@ mod tests {
             .expect(1)
             .mount(&server)
             .await;
-        let store = played_on_the_phone(&["1", "2", "3", "jellyfin-guid"]).await;
+        let store = played_on_the_phone(&["1", "2", "3", "old-server-guid"]).await;
 
         let filled = fill(client(&server), store.clone(), HashSet::new()).await;
 
@@ -202,8 +202,8 @@ mod tests {
         assert_eq!(filled.cached, 2);
         let mut gone = filled.gone.clone();
         gone.sort();
-        assert_eq!(gone, ["2", "jellyfin-guid"]);
-        assert_eq!(missing(&store).await, ["2", "jellyfin-guid"]);
+        assert_eq!(gone, ["2", "old-server-guid"]);
+        assert_eq!(missing(&store).await, ["2", "old-server-guid"]);
         let cached = store
             .call(|w| w.store.cached_tracks(&["1".to_owned()]).unwrap())
             .await

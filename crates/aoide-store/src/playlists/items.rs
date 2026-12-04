@@ -168,7 +168,7 @@ impl Store {
             created.push(self.record(
                 PlaylistItem::new(
                     playlist_id,
-                    &link.jellyfin_id,
+                    &link.track_id,
                     &link.content_key,
                     position,
                     now,

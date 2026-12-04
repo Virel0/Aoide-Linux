@@ -148,9 +148,9 @@ pub struct Playlist {
     /// When each field last changed. Absent on rows written before per-field merging.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub field_updated_at: Option<FieldStamps>,
-    /// The Jellyfin playlist this was imported from, if it was.
+    /// The playlist on the previous server this was imported from, if it was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source_jellyfin_id: Option<String>,
+    pub source_playlist_id: Option<String>,
     /// A Melete album whose cover stands in for this playlist's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artwork_item_id: Option<String>,
@@ -182,7 +182,7 @@ impl Playlist {
             deleted: false,
             origin_device: origin_device.into(),
             field_updated_at: None,
-            source_jellyfin_id: None,
+            source_playlist_id: None,
             artwork_item_id: None,
             image_hash: None,
             image_mime: None,
@@ -205,7 +205,7 @@ impl Record for Playlist {
         "deleted",
         "originDevice",
         "fieldUpdatedAt",
-        "sourceJellyfinId",
+        "sourcePlaylistId",
         "artworkItemId",
         "imageHash",
         "imageMime",
@@ -224,7 +224,7 @@ impl Record for Playlist {
             deleted: row.get("deleted")?,
             origin_device: row.get("originDevice")?,
             field_updated_at: row.get("fieldUpdatedAt")?,
-            source_jellyfin_id: row.get("sourceJellyfinId")?,
+            source_playlist_id: row.get("sourcePlaylistId")?,
             artwork_item_id: row.get("artworkItemId")?,
             image_hash: row.get("imageHash")?,
             image_mime: row.get("imageMime")?,
@@ -244,7 +244,7 @@ impl Record for Playlist {
             flag(self.deleted),
             text(&self.origin_device),
             opt_text(&self.field_updated_at.as_ref().map(FieldStamps::to_column)),
-            opt_text(&self.source_jellyfin_id),
+            opt_text(&self.source_playlist_id),
             opt_text(&self.artwork_item_id),
             opt_text(&self.image_hash),
             opt_text(&self.image_mime),
@@ -281,7 +281,7 @@ pub struct PlaylistItem {
     /// The track's id, or the last one that resolved with
     /// [`crate::UNRESOLVED_PREFIX`] before it when the track has gone missing. Empty
     /// while the entry is waiting for its song.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// Stored beside the id because Melete ids belong to the file: a rescan after
     /// files move mints new ones, and without this every entry would dangle. Empty
     /// while the entry is waiting for its song.
@@ -302,7 +302,7 @@ impl PlaylistItem {
     /// A new entry with a fresh id.
     pub fn new(
         playlist_id: impl Into<String>,
-        jellyfin_id: impl Into<String>,
+        track_id: impl Into<String>,
         content_key: impl Into<String>,
         position: impl Into<String>,
         updated_at: Millis,
@@ -311,7 +311,7 @@ impl PlaylistItem {
         Self {
             id: new_id(),
             playlist_id: playlist_id.into(),
-            jellyfin_id: jellyfin_id.into(),
+            track_id: track_id.into(),
             content_key: content_key.into(),
             position: position.into(),
             updated_at,
@@ -328,7 +328,7 @@ impl Record for PlaylistItem {
     const COLUMNS: &'static [&'static str] = &[
         "id",
         "playlistId",
-        "jellyfinId",
+        "trackId",
         "contentKey",
         "position",
         "updatedAt",
@@ -341,7 +341,7 @@ impl Record for PlaylistItem {
         Ok(Self {
             id: row.get("id")?,
             playlist_id: row.get("playlistId")?,
-            jellyfin_id: row.get("jellyfinId")?,
+            track_id: row.get("trackId")?,
             content_key: row.get("contentKey")?,
             position: row.get("position")?,
             updated_at: row.get("updatedAt")?,
@@ -355,7 +355,7 @@ impl Record for PlaylistItem {
         vec![
             text(&self.id),
             text(&self.playlist_id),
-            text(&self.jellyfin_id),
+            text(&self.track_id),
             text(&self.content_key),
             text(&self.position),
             int(self.updated_at),

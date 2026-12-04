@@ -26,11 +26,9 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn flags(&self, jellyfin_id: &str) -> Result<Option<TrackFlags>> {
+    pub fn flags(&self, track_id: &str) -> Result<Option<TrackFlags>> {
         Ok(self
-            .read(|conn| {
-                TrackFlags::fetch_where(conn, "jellyfinId = ? AND deleted = 0", [jellyfin_id])
-            })?
+            .read(|conn| TrackFlags::fetch_where(conn, "trackId = ? AND deleted = 0", [track_id]))?
             .into_iter()
             .next())
     }
@@ -40,16 +38,16 @@ impl Store {
     /// # Errors
     ///
     /// Fails when the database does.
-    pub fn not_interested(&self, jellyfin_ids: &[String]) -> Result<BTreeSet<String>> {
-        if jellyfin_ids.is_empty() {
+    pub fn not_interested(&self, track_ids: &[String]) -> Result<BTreeSet<String>> {
+        if track_ids.is_empty() {
             return Ok(BTreeSet::new());
         }
         self.read(|conn| {
             let mut found = BTreeSet::new();
-            for chunk in jellyfin_ids.chunks(MAX_PARAMETERS) {
+            for chunk in track_ids.chunks(MAX_PARAMETERS) {
                 let mut statement = conn.prepare(&format!(
-                    "SELECT jellyfinId FROM trackFlags \
-                     WHERE deleted = 0 AND notInterested = 1 AND jellyfinId IN ({})",
+                    "SELECT trackId FROM trackFlags \
+                     WHERE deleted = 0 AND notInterested = 1 AND trackId IN ({})",
                     placeholders(chunk.len())
                 ))?;
                 for row in statement.query_map(params_from_iter(chunk), |row| row.get(0))? {
@@ -74,7 +72,7 @@ impl Store {
             )?;
             rows.into_iter()
                 .map(|row| {
-                    let track = TrackRef::fetch(conn, &row.jellyfin_id)?;
+                    let track = TrackRef::fetch(conn, &row.track_id)?;
                     Ok((row, track))
                 })
                 .collect()
@@ -92,16 +90,16 @@ impl Store {
         &self,
         flag: Flag,
         value: bool,
-        jellyfin_id: &str,
+        track_id: &str,
         content_key: &str,
         now: Millis,
     ) -> Result<TrackFlags> {
         let existing = self
-            .read(|conn| TrackFlags::fetch_where(conn, "jellyfinId = ?", [jellyfin_id]))?
+            .read(|conn| TrackFlags::fetch_where(conn, "trackId = ?", [track_id]))?
             .into_iter()
             .next();
         let mut row = existing
-            .unwrap_or_else(|| TrackFlags::new(jellyfin_id, content_key, now, self.device_id()));
+            .unwrap_or_else(|| TrackFlags::new(track_id, content_key, now, self.device_id()));
         row.deleted = false;
         match flag {
             Flag::NotInterested => row.not_interested = value,
@@ -119,11 +117,11 @@ impl Store {
     pub fn set_not_interested(
         &self,
         value: bool,
-        jellyfin_id: &str,
+        track_id: &str,
         content_key: &str,
         now: Millis,
     ) -> Result<TrackFlags> {
-        self.set_flag(Flag::NotInterested, value, jellyfin_id, content_key, now)
+        self.set_flag(Flag::NotInterested, value, track_id, content_key, now)
     }
 
     /// Sets or clears "don't count"; see [`Self::set_flag`].
@@ -134,10 +132,10 @@ impl Store {
     pub fn set_dont_count(
         &self,
         value: bool,
-        jellyfin_id: &str,
+        track_id: &str,
         content_key: &str,
         now: Millis,
     ) -> Result<TrackFlags> {
-        self.set_flag(Flag::DontCount, value, jellyfin_id, content_key, now)
+        self.set_flag(Flag::DontCount, value, track_id, content_key, now)
     }
 }

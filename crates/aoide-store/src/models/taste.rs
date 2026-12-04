@@ -17,7 +17,7 @@ pub struct Like {
     /// The row id.
     pub id: String,
     /// The track's id.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// The track's [`ContentKey`](crate::ContentKey).
     pub content_key: String,
     /// True for a like, false for a dislike.
@@ -35,7 +35,7 @@ pub struct Like {
 impl Like {
     /// A verdict with a fresh id.
     pub fn new(
-        jellyfin_id: impl Into<String>,
+        track_id: impl Into<String>,
         content_key: impl Into<String>,
         liked: bool,
         updated_at: Millis,
@@ -43,7 +43,7 @@ impl Like {
     ) -> Self {
         Self {
             id: new_id(),
-            jellyfin_id: jellyfin_id.into(),
+            track_id: track_id.into(),
             content_key: content_key.into(),
             liked,
             updated_at,
@@ -58,7 +58,7 @@ impl Record for Like {
     const KEY: &'static str = "id";
     const COLUMNS: &'static [&'static str] = &[
         "id",
-        "jellyfinId",
+        "trackId",
         "contentKey",
         "liked",
         "updatedAt",
@@ -69,7 +69,7 @@ impl Record for Like {
     fn from_row(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
             id: row.get("id")?,
-            jellyfin_id: row.get("jellyfinId")?,
+            track_id: row.get("trackId")?,
             content_key: row.get("contentKey")?,
             liked: row.get("liked")?,
             updated_at: row.get("updatedAt")?,
@@ -81,7 +81,7 @@ impl Record for Like {
     fn values(&self) -> Vec<SqlValue> {
         vec![
             text(&self.id),
-            text(&self.jellyfin_id),
+            text(&self.track_id),
             text(&self.content_key),
             flag(self.liked),
             int(self.updated_at),
@@ -104,7 +104,7 @@ impl SyncRecord for Like {
 ///
 /// Its own row rather than fields on `Like`, because a like set on one device and a
 /// flag set on another at the same moment must both survive — `Like` merges whole-row,
-/// and this merges per field. One row per track; the unique index on `jellyfinId` is
+/// and this merges per field. One row per track; the unique index on `trackId` is
 /// what the merge dedupes on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,7 +112,7 @@ pub struct TrackFlags {
     /// The row id.
     pub id: String,
     /// The track's id; unique among the rows.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// The track's [`ContentKey`](crate::ContentKey).
     pub content_key: String,
     /// Excluded from mixes, stations, smart-playlist results and shuffle.
@@ -136,14 +136,14 @@ pub struct TrackFlags {
 impl TrackFlags {
     /// A row for a track with neither flag set, and a fresh id.
     pub fn new(
-        jellyfin_id: impl Into<String>,
+        track_id: impl Into<String>,
         content_key: impl Into<String>,
         updated_at: Millis,
         origin_device: impl Into<String>,
     ) -> Self {
         Self {
             id: new_id(),
-            jellyfin_id: jellyfin_id.into(),
+            track_id: track_id.into(),
             content_key: content_key.into(),
             not_interested: false,
             dont_count: false,
@@ -165,7 +165,7 @@ impl Record for TrackFlags {
     const KEY: &'static str = "id";
     const COLUMNS: &'static [&'static str] = &[
         "id",
-        "jellyfinId",
+        "trackId",
         "contentKey",
         "notInterested",
         "dontCount",
@@ -178,7 +178,7 @@ impl Record for TrackFlags {
     fn from_row(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
             id: row.get("id")?,
-            jellyfin_id: row.get("jellyfinId")?,
+            track_id: row.get("trackId")?,
             content_key: row.get("contentKey")?,
             not_interested: row.get("notInterested")?,
             dont_count: row.get("dontCount")?,
@@ -192,7 +192,7 @@ impl Record for TrackFlags {
     fn values(&self) -> Vec<SqlValue> {
         vec![
             text(&self.id),
-            text(&self.jellyfin_id),
+            text(&self.track_id),
             text(&self.content_key),
             flag(self.not_interested),
             flag(self.dont_count),

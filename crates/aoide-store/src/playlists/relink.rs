@@ -13,16 +13,16 @@ use crate::store::Store;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TrackLink {
     /// The id Melete answers to today.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// The track's [`ContentKey`](crate::ContentKey).
     pub content_key: String,
 }
 
 impl TrackLink {
     /// A link from its two parts.
-    pub fn new(jellyfin_id: impl Into<String>, content_key: impl Into<String>) -> Self {
+    pub fn new(track_id: impl Into<String>, content_key: impl Into<String>) -> Self {
         Self {
-            jellyfin_id: jellyfin_id.into(),
+            track_id: track_id.into(),
             content_key: content_key.into(),
         }
     }
@@ -30,7 +30,7 @@ impl TrackLink {
 
 impl From<&TrackRef> for TrackLink {
     fn from(track: &TrackRef) -> Self {
-        Self::new(&track.jellyfin_id, &track.content_key)
+        Self::new(&track.track_id, &track.content_key)
     }
 }
 
@@ -55,26 +55,26 @@ impl RelinkReport {
     }
 }
 
-/// Stamped onto `jellyfin_id` when a relink pass finds no track for an entry.
+/// Stamped onto `track_id` when a relink pass finds no track for an entry.
 ///
 /// Inside a column that already syncs, so it travels for free, and a build that has
 /// never heard of it simply fails to resolve the id — which is the situation the entry
-/// is in. Melete ids are integers and Jellyfin's were hex, so a colon cannot occur in a
+/// is in. Melete ids are integers and the previous server's were hex, so a colon cannot occur in a
 /// real one.
 pub const UNRESOLVED_PREFIX: &str = "unresolved:";
 
 impl PlaylistItem {
     /// Whether a relink pass marked this entry as matching no track.
     pub fn is_unresolved(&self) -> bool {
-        self.jellyfin_id.starts_with(UNRESOLVED_PREFIX)
+        self.track_id.starts_with(UNRESOLVED_PREFIX)
     }
 
     /// The id to play or look up, marker stripped. The last id that resolved is kept,
     /// because the usual cause of a miss is an unmounted drive.
-    pub fn linked_jellyfin_id(&self) -> &str {
-        self.jellyfin_id
+    pub fn linked_track_id(&self) -> &str {
+        self.track_id
             .strip_prefix(UNRESOLVED_PREFIX)
-            .unwrap_or(&self.jellyfin_id)
+            .unwrap_or(&self.track_id)
     }
 }
 
@@ -104,12 +104,12 @@ impl Store {
         };
 
         for mut item in items {
-            let current = item.linked_jellyfin_id().to_owned();
+            let current = item.linked_track_id().to_owned();
             if live(&current) {
                 if !item.is_unresolved() {
                     continue;
                 }
-                item.jellyfin_id = current;
+                item.track_id = current;
                 self.record(item, false, now)?;
                 report.recovered += 1;
                 continue;
@@ -120,7 +120,7 @@ impl Store {
                 if replacement == current && !item.is_unresolved() {
                     continue;
                 }
-                item.jellyfin_id = replacement;
+                item.track_id = replacement;
                 self.record(item, false, now)?;
                 report.relinked += 1;
                 continue;
@@ -128,7 +128,7 @@ impl Store {
             if item.is_unresolved() {
                 continue;
             }
-            item.jellyfin_id = format!("{UNRESOLVED_PREFIX}{current}");
+            item.track_id = format!("{UNRESOLVED_PREFIX}{current}");
             self.record(item, false, now)?;
             report.unresolved += 1;
         }
@@ -146,14 +146,11 @@ impl Store {
         if cache.is_empty() {
             return Ok(RelinkReport::default());
         }
-        let live: HashSet<String> = cache
-            .iter()
-            .map(|track| track.jellyfin_id.clone())
-            .collect();
+        let live: HashSet<String> = cache.iter().map(|track| track.track_id.clone()).collect();
         // Last one wins on a duplicate fingerprint: either id is the same recording.
         let by_content_key: HashMap<String, String> = cache
             .iter()
-            .map(|track| (track.content_key.clone(), track.jellyfin_id.clone()))
+            .map(|track| (track.content_key.clone(), track.track_id.clone()))
             .collect();
         self.relink_items(
             |id| live.contains(id),

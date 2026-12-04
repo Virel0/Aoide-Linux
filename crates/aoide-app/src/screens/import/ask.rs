@@ -196,7 +196,7 @@ mod tests {
                 ImportMatch {
                     track: ImportedTrack::new("Lantern", &["Mara Vey"], None),
                     found: Some(aoide_sidecar::MatchedTrack {
-                        jellyfin_id: "t1".into(),
+                        track_id: "t1".into(),
                         title: None,
                         artists: Vec::new(),
                         album: None,
@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn saving_sends_every_song_in_the_playlist_s_order() {
         let found = aoide_sidecar::MatchedTrack {
-            jellyfin_id: "t1".into(),
+            track_id: "t1".into(),
             title: None,
             artists: Vec::new(),
             album: None,

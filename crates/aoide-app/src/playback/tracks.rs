@@ -472,6 +472,6 @@ mod tests {
                 Some(243_500)
             )
         );
-        assert_eq!(meta.link().jellyfin_id, "t1");
+        assert_eq!(meta.link().track_id, "t1");
     }
 }

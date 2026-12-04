@@ -97,7 +97,7 @@ fn flagged_tracks_lists_them_newest_first_with_what_the_cache_knows() {
     assert_eq!(
         listed
             .iter()
-            .map(|(f, _)| f.jellyfin_id.as_str())
+            .map(|(f, _)| f.track_id.as_str())
             .collect::<Vec<_>>(),
         ["zz", "a"]
     );

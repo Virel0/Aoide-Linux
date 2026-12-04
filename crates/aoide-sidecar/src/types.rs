@@ -36,7 +36,7 @@ pub struct SyncStatus {
     /// How many ops the server's log holds.
     #[serde(default)]
     pub op_count: Option<i64>,
-    /// The server's version: `melete/0.1.0`, or the Jellyfin plugin's `1.9.0.0`.
+    /// The server's version: `melete/0.1.0`, or the previous server plugin's `1.9.0.0`.
     #[serde(default)]
     pub plugin_version: Option<String>,
     /// Absent on servers before 1.9.0.0 — which then accept only the original six.

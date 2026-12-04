@@ -41,7 +41,7 @@ pub fn arrange(items: &[PlaylistItem], found: &HashMap<String, TrackMeta>) -> Ar
             arranged.lines.push(Line::Waiting(arranged.waiting.len()));
             arranged.waiting.push((item.id.clone(), song.clone()));
         } else if !item.is_unresolved()
-            && let Some(track) = found.get(item.linked_jellyfin_id())
+            && let Some(track) = found.get(item.linked_track_id())
         {
             arranged.lines.push(Line::Track(arranged.tracks.len()));
             arranged.entries.push(item.id.clone());
@@ -56,7 +56,7 @@ pub fn track_ids(items: &[PlaylistItem]) -> Vec<String> {
     items
         .iter()
         .filter(|item| !item.is_unresolved() && !item.is_waiting())
-        .map(|item| item.linked_jellyfin_id().to_owned())
+        .map(|item| item.linked_track_id().to_owned())
         .collect()
 }
 
@@ -141,7 +141,7 @@ mod tests {
         let mut item = PlaylistItem::new("p", track, format!("k-{track}"), "V", 1, "desk");
         item.id = id.to_owned();
         if pending.is_some() {
-            item.jellyfin_id.clear();
+            item.track_id.clear();
             item.content_key.clear();
         }
         item.pending = pending;

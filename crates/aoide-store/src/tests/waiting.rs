@@ -4,7 +4,8 @@
 
 use serde_json::{Value, json};
 
-use super::{all, fetch, pending, store};
+use super::{all, fetch, payload, pending, store};
+use crate::legacy_wire;
 use crate::record::Record;
 use crate::{
     PendingSong, PlaylistCover, PlaylistItem, PullResponse, Store, SyncPolicy, SyncReport,
@@ -37,11 +38,11 @@ fn melete_s_waiting_entries_are_kept_in_place_and_nothing_is_quarantined() {
     let ids: Vec<&str> = items.iter().map(|i| i.id.as_str()).collect();
     assert_eq!(ids, [TRACK, ON_ITS_WAY, NOT_FOUND]);
     assert!(!items[0].is_waiting());
-    assert_eq!(items[0].jellyfin_id, "2");
+    assert_eq!(items[0].track_id, "2");
 
     let song = items[1].pending.as_ref().unwrap();
     assert!(items[1].is_waiting());
-    assert_eq!(items[1].jellyfin_id, "");
+    assert_eq!(items[1].track_id, "");
     assert_eq!(song.request_id, Some(5));
     assert_eq!(song.title, "No Surprises");
     assert_eq!(song.artist.as_deref(), Some("Radiohead"));
@@ -58,8 +59,10 @@ fn both_shapes_round_trip_through_the_payload_unchanged() {
         if op.entity != "playlist_items" {
             continue;
         }
-        let item: PlaylistItem = serde_json::from_value(op.payload.clone()).unwrap();
-        assert_eq!(serde_json::to_value(&item).unwrap(), op.payload);
+        let mut pulled = op.payload.clone();
+        legacy_wire::from_wire(&mut pulled);
+        let item: PlaylistItem = serde_json::from_value(pulled).unwrap();
+        assert_eq!(payload(&item), op.payload);
     }
 }
 
@@ -70,7 +73,7 @@ fn both_shapes_round_trip_through_the_database() {
     pull(&store, &page);
     for op in page.ops.iter().filter(|op| op.entity == "playlist_items") {
         let stored: PlaylistItem = fetch(&store, &op.entity_id).unwrap();
-        assert_eq!(serde_json::to_value(&stored).unwrap(), op.payload);
+        assert_eq!(payload(&stored), op.payload);
     }
     assert_eq!(all::<PlaylistItem>(&store).len(), 3);
 }
@@ -81,7 +84,7 @@ fn arrived(payload: &Value, updated_at: i64) -> Value {
     let mut fields = payload.clone();
     let object = fields.as_object_mut().unwrap();
     object.remove("pending");
-    object.insert("jellyfinId".into(), json!("9"));
+    object.insert(legacy_wire::TRACK_ID.into(), json!("9"));
     object.insert(
         "contentKey".into(),
         json!("radiohead|ok computer|no surprises|228"),
@@ -114,7 +117,7 @@ fn a_waiting_entry_upserted_with_its_track_becomes_a_normal_one() {
     let item: PlaylistItem = fetch(&store, ON_ITS_WAY).unwrap();
     assert!(!item.is_waiting());
     assert_eq!(item.pending, None);
-    assert_eq!(item.jellyfin_id, "9");
+    assert_eq!(item.track_id, "9");
     assert_eq!(item.position, "W");
     assert_eq!(item.origin_device, "melete");
 }
@@ -175,7 +178,7 @@ fn a_song_added_here_goes_out_without_a_track_and_after_the_rest() {
 
     let op = pending(&store).pop().unwrap();
     let payload: Value = serde_json::from_str(&op.payload).unwrap();
-    assert!(payload.get("jellyfinId").is_none());
+    assert!(payload.get(legacy_wire::TRACK_ID).is_none());
     assert!(payload.get("contentKey").is_none());
     assert_eq!(
         payload["pending"],
@@ -245,7 +248,7 @@ fn an_older_database_upgrades_and_keeps_its_entries() {
     let items = store.items("p1").unwrap();
     assert_eq!(items.len(), 1);
     assert_eq!(
-        (items[0].jellyfin_id.as_str(), items[0].pending.as_ref()),
+        (items[0].track_id.as_str(), items[0].pending.as_ref()),
         ("t1", None)
     );
     drop(store);

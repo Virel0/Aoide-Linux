@@ -13,7 +13,7 @@ use crate::record::{Record, int, opt_int, opt_text, text};
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TrackRef {
     /// The id Melete gives the track today; the key.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// The [`ContentKey`] fingerprint, which outlives the id.
     pub content_key: String,
     /// The recording's MusicBrainz id, when the file is tagged with one.
@@ -41,7 +41,7 @@ pub struct TrackRef {
 impl TrackRef {
     /// A track with no genres and the optional fields empty.
     pub fn new(
-        jellyfin_id: impl Into<String>,
+        track_id: impl Into<String>,
         content_key: impl Into<String>,
         title: impl Into<String>,
         artist: impl Into<String>,
@@ -49,7 +49,7 @@ impl TrackRef {
         last_seen_at: Millis,
     ) -> Self {
         Self {
-            jellyfin_id: jellyfin_id.into(),
+            track_id: track_id.into(),
             content_key: content_key.into(),
             title: title.into(),
             artist: artist.into(),
@@ -80,9 +80,9 @@ impl TrackRef {
 
 impl Record for TrackRef {
     const TABLE: &'static str = "track";
-    const KEY: &'static str = "jellyfinId";
+    const KEY: &'static str = "trackId";
     const COLUMNS: &'static [&'static str] = &[
-        "jellyfinId",
+        "trackId",
         "contentKey",
         "musicbrainzId",
         "title",
@@ -98,7 +98,7 @@ impl Record for TrackRef {
 
     fn from_row(row: &Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
-            jellyfin_id: row.get("jellyfinId")?,
+            track_id: row.get("trackId")?,
             content_key: row.get("contentKey")?,
             musicbrainz_id: row.get("musicbrainzId")?,
             title: row.get("title")?,
@@ -115,7 +115,7 @@ impl Record for TrackRef {
 
     fn values(&self) -> Vec<SqlValue> {
         vec![
-            text(&self.jellyfin_id),
+            text(&self.track_id),
             text(&self.content_key),
             opt_text(&self.musicbrainz_id),
             text(&self.title),
@@ -131,7 +131,7 @@ impl Record for TrackRef {
     }
 
     fn key(&self) -> &str {
-        &self.jellyfin_id
+        &self.track_id
     }
 }
 

@@ -245,6 +245,32 @@ pub(crate) const MIGRATIONS: &[(&str, &str)] = &[
         ALTER TABLE "playlistItem" ADD COLUMN "pending" TEXT;
         "#,
     ),
+    (
+        "v12",
+        r#"
+        -- The track id and an imported playlist's source take their own names, and
+        -- the per-field change times stored with a row follow the columns they name.
+        ALTER TABLE "track" RENAME COLUMN "jellyfinId" TO "trackId";
+        ALTER TABLE "playlistItem" RENAME COLUMN "jellyfinId" TO "trackId";
+        ALTER TABLE "like" RENAME COLUMN "jellyfinId" TO "trackId";
+        ALTER TABLE "playEvent" RENAME COLUMN "jellyfinId" TO "trackId";
+        ALTER TABLE "trackFlags" RENAME COLUMN "jellyfinId" TO "trackId";
+        ALTER TABLE "playlist" RENAME COLUMN "sourceJellyfinId" TO "sourcePlaylistId";
+        DROP INDEX "playEvent_on_jellyfinId";
+        CREATE INDEX "playEvent_on_trackId" ON "playEvent"("trackId");
+
+        UPDATE "trackFlags" SET "fieldUpdatedAt" = json_set(
+            json_remove("fieldUpdatedAt", '$.jellyfinId'),
+            '$.trackId', json_extract("fieldUpdatedAt", '$.jellyfinId'))
+        WHERE CASE WHEN json_valid("fieldUpdatedAt")
+            THEN json_type("fieldUpdatedAt", '$.jellyfinId') IS NOT NULL ELSE 0 END;
+        UPDATE "playlist" SET "fieldUpdatedAt" = json_set(
+            json_remove("fieldUpdatedAt", '$.sourceJellyfinId'),
+            '$.sourcePlaylistId', json_extract("fieldUpdatedAt", '$.sourceJellyfinId'))
+        WHERE CASE WHEN json_valid("fieldUpdatedAt")
+            THEN json_type("fieldUpdatedAt", '$.sourceJellyfinId') IS NOT NULL ELSE 0 END;
+        "#,
+    ),
 ];
 
 /// Applies every migration this store has not seen, each in its own transaction.

@@ -78,7 +78,7 @@ async fn a_refused_change_shows_as_set_aside() {
     );
 }
 
-/// The Jellyfin sidecar's 503 named the real cause in a ProblemDetails body; that
+/// The old sidecar's 503 named the real cause in a ProblemDetails body; that
 /// is what a person needs to read, not "HTTP 503".
 #[tokio::test]
 async fn a_failed_sync_carries_the_servers_own_words() {

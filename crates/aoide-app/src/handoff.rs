@@ -182,17 +182,14 @@ pub fn from_song_row(message: Message, album_id: &str, album_title: &str) -> Mes
 }
 
 /// What a tile's Play Next and Play Last stand for: an album, a song or an
-/// Aoide playlist. `None` for a station, which never ends, a mix, and a
-/// Jellyfin playlist, which is gone.
+/// Aoide playlist. `None` for a station, which never ends, and a mix.
 pub fn tile_collection(context: &RecentContext) -> Option<Collection> {
     let id = context.id.clone();
     match context.kind {
         RecentContextKind::Album => Some(Collection::Album(id)),
         RecentContextKind::Song => Some(Collection::Song(id)),
         RecentContextKind::LocalPlaylist => Some(Collection::Playlist(id)),
-        RecentContextKind::JellyfinPlaylist
-        | RecentContextKind::Station
-        | RecentContextKind::Mix => None,
+        RecentContextKind::Station | RecentContextKind::Mix => None,
     }
 }
 

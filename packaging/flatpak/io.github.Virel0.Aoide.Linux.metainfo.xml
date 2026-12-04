@@ -128,7 +128,7 @@
     </release>
     <release version="0.2.0" date="2026-10-31" type="development">
       <description>
-        <p>Plays from Melete instead of Jellyfin: sign in again with a password, a two-factor code or Quick Connect. Albums can be favourited, Listen Together plays in step with other devices, and song searches match a song's own title.</p>
+        <p>Plays from Melete instead of the previous media server: sign in again with a password, a two-factor code or Quick Connect. Albums can be favourited, Listen Together plays in step with other devices, and song searches match a song's own title.</p>
       </description>
     </release>
     <release version="0.1.1" date="2026-10-26" type="development">

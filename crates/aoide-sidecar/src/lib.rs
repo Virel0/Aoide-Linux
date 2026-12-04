@@ -2,7 +2,7 @@
 //! /aoide/discover, and the measurements.
 //!
 //! Melete serves them (`/aoide/*`) beside its own API, signed in with the same
-//! token. They began as a Jellyfin plugin, the sidecar, hence the names here.
+//! token. They began as a plugin for the previous server, the sidecar, hence the names here.
 //! [`SidecarClient`] speaks their HTTP contract; [`SyncEngine`] joins it to the
 //! local [`aoide_store::Store`]: covers first, then push, then pull, with the
 //! store's merge rules applied to every pulled page.

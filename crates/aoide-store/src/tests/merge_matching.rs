@@ -52,7 +52,7 @@ fn a_missing_track_is_copied_with_its_marker_unless_the_target_has_it() {
     assert_eq!(report.tracks, 1);
     let copied = store.items(&target.id).unwrap();
     assert_eq!(
-        copied.last().map(|item| item.jellyfin_id.as_str()),
+        copied.last().map(|item| item.track_id.as_str()),
         Some(gone.as_str())
     );
     assert!(copied.last().is_some_and(|item| item.is_unresolved()));

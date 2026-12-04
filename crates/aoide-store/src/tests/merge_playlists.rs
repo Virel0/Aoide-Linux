@@ -20,7 +20,7 @@ fn shape(store: &Store, playlist: &str) -> Vec<String> {
                 Some(id) => format!("wait:{id}"),
                 None => format!("wait:{}", song.title),
             },
-            None => item.jellyfin_id.clone(),
+            None => item.track_id.clone(),
         })
         .collect()
 }

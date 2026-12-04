@@ -154,7 +154,7 @@ fn playlist_items_order_by_their_fractional_position() {
 
     let ids: Vec<String> = ordered(&store)
         .into_iter()
-        .map(|item| item.jellyfin_id)
+        .map(|item| item.track_id)
         .collect();
     assert_eq!(
         ids,

@@ -93,7 +93,7 @@ impl ImportedTrack {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LibraryTrack {
     /// The track's id in the library.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// The track's title, as tagged.
     pub title: String,
     /// The track's artists, with the album artist added by the caller when there is
@@ -401,7 +401,7 @@ pub trait LibrarySearch: Send + Sync {
 #[serde(rename_all = "camelCase")]
 pub struct SidecarMatch {
     /// The library track chosen.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// How sure the server is of the match: its ranking score.
     pub confidence: f64,
     /// As [`Verdict::title`].
@@ -476,7 +476,7 @@ pub enum MatchedBy {
 #[derive(Debug, Clone, PartialEq)]
 pub struct MatchedTrack {
     /// The library track's id: what goes in the saved playlist.
-    pub jellyfin_id: String,
+    pub track_id: String,
     /// The chosen track's own tags, so the screen can show what was picked.
     pub title: Option<String>,
     /// The chosen track's artists.
@@ -512,7 +512,7 @@ impl ImportResult {
     pub fn found_ids(&self) -> Vec<String> {
         self.matches
             .iter()
-            .filter_map(|m| m.found.as_ref().map(|found| found.jellyfin_id.clone()))
+            .filter_map(|m| m.found.as_ref().map(|found| found.track_id.clone()))
             .collect()
     }
 
@@ -551,7 +551,7 @@ pub async fn match_playlist<S: LibrarySearch>(
             .map(|(track, answer)| ImportMatch {
                 track: track.clone(),
                 found: answer.map(|answer| MatchedTrack {
-                    jellyfin_id: answer.jellyfin_id,
+                    track_id: answer.track_id,
                     title: answer.title,
                     artists: answer.artists.unwrap_or_default(),
                     album: answer.album,
@@ -596,7 +596,7 @@ async fn look_up<S: LibrarySearch>(library: &S, track: &ImportedTrack) -> Option
         if let Some(index) = TrackMatcher::best(track, &candidates) {
             let chosen = &candidates[index];
             return Some(MatchedTrack {
-                jellyfin_id: chosen.jellyfin_id.clone(),
+                track_id: chosen.track_id.clone(),
                 title: Some(chosen.title.clone()),
                 artists: chosen.artists.clone(),
                 album: chosen.album.clone(),
