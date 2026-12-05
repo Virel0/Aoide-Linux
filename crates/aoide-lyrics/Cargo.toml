@@ -20,4 +20,4 @@ furigana = ["dep:lindera"]
 aoide-melete = { path = "../aoide-melete" }
 thiserror = "2.0.21"
 
-lindera = { version = "6.2.0", default-features = false, features = ["embed-ipadic"], optional = true }
+lindera = { version = "7.0.0", default-features = false, features = ["embed-ipadic"], optional = true }
