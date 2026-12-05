@@ -10,7 +10,7 @@ workspace = true
 
 [dependencies]
 base64 = "0.22.1"
-getrandom = "0.3.4"
+getrandom = "0.4.3"
 # WireGuard in userspace, as Melete's own tunnel runs it. ring, not the default
 # aws-lc-rs: ring is the TLS stack's provider already, and aws-lc-sys carries the
 # OpenSSL licence.
