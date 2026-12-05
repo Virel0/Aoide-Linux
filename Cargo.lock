@@ -165,7 +165,7 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "aoide-app"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "aoide-audio",
  "aoide-integrations",
@@ -198,7 +198,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-audio"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "cpal",
  "flacenc",
@@ -217,7 +217,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-integrations"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "reqwest",
  "rustix 1.1.6",
@@ -234,7 +234,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-lyrics"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "aoide-melete",
  "lindera",
@@ -243,7 +243,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-melete"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "reqwest",
  "rustls",
@@ -256,7 +256,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-mpris"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "futures-util",
  "serde",
@@ -267,7 +267,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-sidecar"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "aoide-store",
  "chrono",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-store"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "chrono",
  "rusqlite",
@@ -297,7 +297,7 @@ dependencies = [
 
 [[package]]
 name = "aoide-tunnel"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.3.4",
