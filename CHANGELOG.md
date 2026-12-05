@@ -7,17 +7,7 @@ state of every feature in more detail.
 
 ## [Unreleased]
 
-### Fixed
-- Remote access: a request made while every connection through the tunnel was
-  open waited up to a minute for one to close by itself. It now takes the
-  place of one that has sat idle for a second, so pages load at once.
-- Remote access over Wi-Fi or mobile data: covers and pages could take 10
-  seconds or more through the tunnel. Melete sent each connection's answer in
-  one burst, which such links partly drop, and every loss stalled it for a
-  second or more. Aoide now lets Melete send less at once, so a screen of
-  covers loads in a few seconds.
-- Remote access: a connection Melete turned away when many opened at once,
-  as a screen of covers opens them, failed. It's now asked for again.
+## [0.13.0] - 2026-12-04
 
 ### Added
 - Remote access, in Settings → Account: with Melete 0.10's own WireGuard
@@ -35,10 +25,20 @@ state of every feature in more detail.
 ### Changed
 - Sync sends a song's track id to Melete as `trackId`, and an imported
   playlist's source as `sourcePlaylistId`, and reads only those names back.
-  Needs a Melete release after 0.13.1, which renames the records it keeps;
-  an older Melete doesn't understand them.
+  Needs Melete 0.14.0 or later, which renames the records it keeps; an
+  older Melete doesn't understand them.
 
 ### Fixed
+- Remote access: a request made while every connection through the tunnel was
+  open waited up to a minute for one to close by itself. It now takes the
+  place of one that has sat idle for a second, so pages load at once.
+- Remote access over Wi-Fi or mobile data: covers and pages could take 10
+  seconds or more through the tunnel. Melete sent each connection's answer in
+  one burst, which such links partly drop, and every loss stalled it for a
+  second or more. Aoide now lets Melete send less at once, so a screen of
+  covers loads in a few seconds.
+- Remote access: a connection Melete turned away when many opened at once,
+  as a screen of covers opens them, failed. It's now asked for again.
 - An imported playlist's songs that the library has already say "In your library"
   instead of "Not looked up yet", and an import's tally counts them. Melete
   looks every import up in the library since 0.9.
@@ -502,7 +502,8 @@ keys and the tray.
   screen-reader tree. Ctrl+K reaches every screen.
 - English only.
 
-[Unreleased]: https://github.com/Virel0/Aoide-Linux/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/Virel0/Aoide-Linux/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Virel0/Aoide-Linux/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Virel0/Aoide-Linux/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Virel0/Aoide-Linux/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Virel0/Aoide-Linux/compare/v0.9.0...v0.10.0
