@@ -1,0 +1,7 @@
+{"deleted":false,"fieldUpdatedAt":{"deleted":100,"id":100,"isSmart":100,"name":100,"originDevice":100,"sortIndex":100,"sourcePlaylistId":100,"updatedAt":100},"id":"P1","isSmart":false,"name":"Imported","originDevice":"phone","sortIndex":"a0","sourcePlaylistId":"src-9","updatedAt":100}
+{"contentKey":"artist|album|title|200","deleted":false,"id":"I1","originDevice":"phone","playlistId":"P1","position":"a0","trackId":"41","updatedAt":101}
+{"deleted":false,"id":"I2","originDevice":"phone","pending":{"album":null,"artist":"Band","durationMs":null,"requestId":7,"title":"Song","why":null},"playlistId":"P1","position":"a1","updatedAt":102}
+{"contentKey":"artist|album|title|200","deleted":false,"id":"L1","liked":true,"originDevice":"phone","trackId":"41","updatedAt":103}
+{"contentKey":"artist|album|title|200","deleted":false,"dontCount":false,"fieldUpdatedAt":{"contentKey":104,"deleted":104,"dontCount":104,"id":104,"notInterested":104,"originDevice":104,"trackId":104,"updatedAt":104},"id":"F1","notInterested":true,"originDevice":"phone","trackId":"41","updatedAt":104}
+{"contentKey":"artist|album|title|200","deleted":false,"dontCount":true,"fieldUpdatedAt":{"contentKey":104,"deleted":104,"dontCount":105,"id":104,"notInterested":104,"originDevice":105,"trackId":104,"updatedAt":105},"id":"F1","notInterested":true,"originDevice":"phone","trackId":"41","updatedAt":105}
+{"completed":false,"contentKey":"artist|album|title|200","id":"E1","msPlayed":0,"originDevice":"phone","skipped":false,"source":"unknown","startedAt":106,"trackId":"41"}

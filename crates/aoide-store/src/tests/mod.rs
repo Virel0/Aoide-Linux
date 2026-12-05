@@ -29,6 +29,7 @@ mod track_flags;
 mod track_id_migration;
 mod waiting;
 mod waiting_replay;
+mod wire_names;
 
 use std::collections::BTreeSet;
 

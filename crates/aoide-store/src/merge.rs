@@ -401,11 +401,8 @@ impl InboundApplier {
     }
 }
 
-/// A pulled payload as a row, under either spelling of the renamed keys.
 fn decode<R: DeserializeOwned>(op: &PulledOp) -> std::result::Result<R, String> {
-    let mut payload = op.payload.clone();
-    crate::legacy_wire::from_wire(&mut payload);
-    serde_json::from_value(payload).map_err(|error| error.to_string())
+    serde_json::from_value(op.payload.clone()).map_err(|error| error.to_string())
 }
 
 /// Strictly greater, which is what makes the whole path idempotent: an op applied a

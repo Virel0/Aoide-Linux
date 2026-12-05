@@ -6,8 +6,11 @@ use std::path::Path;
 use rusqlite::Connection;
 
 use super::{all, fetch, pending};
-use crate::legacy_wire::{SOURCE_PLAYLIST_ID, TRACK_ID};
 use crate::{FieldStamps, Like, PlayEvent, Playlist, PlaylistItem, Store, TrackFlags, TrackRef};
+
+/// The two keys as the field stamps stored them before v12, which renames them.
+const TRACK_ID: &str = "jellyfinId";
+const SOURCE_PLAYLIST_ID: &str = "sourceJellyfinId";
 
 /// Every migration before v12, then one row in each renamed table, inserted by
 /// position as the columns stood then.
@@ -119,17 +122,14 @@ fn a_database_from_before_the_rename_keeps_its_rows_under_the_new_names() {
     );
     assert_eq!(index_names(&store, "playlist").len(), 2);
 
-    // What a migrated row pushes is still spelled the old way.
+    // What a migrated row pushes uses the new name, among its field stamps too.
     let mut flags: TrackFlags = fetch(&store, "f1").unwrap();
     flags.dont_count = true;
     store.record(flags, false, 8).unwrap();
     let pushed = pending(&store).pop().unwrap().payload;
-    assert!(
-        pushed.contains(&format!(r#""{TRACK_ID}":"t1""#)),
-        "{pushed}"
-    );
-    assert!(pushed.contains(&format!(r#""{TRACK_ID}":7"#)), "{pushed}");
-    assert!(!pushed.contains("trackId"), "{pushed}");
+    assert!(pushed.contains(r#""trackId":"t1""#), "{pushed}");
+    assert!(pushed.contains(r#""trackId":7"#), "{pushed}");
+    assert!(!pushed.contains(TRACK_ID), "{pushed}");
 
     drop(store);
     let reopened = Store::open(&path, "desk").unwrap();

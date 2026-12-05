@@ -5,7 +5,6 @@
 use serde_json::json;
 
 use super::{all, fetch, store};
-use crate::legacy_wire;
 use crate::quarantine::{QuarantinedOp, SyncDirection};
 use crate::record::Record;
 use crate::{PlaylistItem, PullResponse, Store, SyncPolicy};
@@ -38,7 +37,7 @@ fn left_by_an_older_build() -> Store {
                     entity: op.entity.clone(),
                     entity_id: op.entity_id.clone(),
                     direction: SyncDirection::Inbound.as_str().to_owned(),
-                    reason: format!("missing field `{}`", legacy_wire::TRACK_ID),
+                    reason: "missing field `trackId`".into(),
                     payload: op.payload.to_string(),
                     quarantined_at: SET_ASIDE,
                     operation: None,
