@@ -26,4 +26,4 @@ zeroize = "1.9.1"
 
 [dev-dependencies]
 tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
