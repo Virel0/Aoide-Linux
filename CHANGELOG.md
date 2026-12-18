@@ -7,6 +7,12 @@ state of every feature in more detail.
 
 ## [Unreleased]
 
+### Changed
+- A request says only how far it has got ("Being looked for", "On its way,
+  42%", "In your library"), never where the music comes from or how, and
+  leaves out Melete's own messages about it. A request that failed says
+  "Couldn't be found".
+
 ## [0.13.0] - 2026-12-04
 
 ### Added
