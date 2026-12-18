@@ -7,6 +7,11 @@ state of every feature in more detail.
 
 ## [Unreleased]
 
+### Added
+- Repeat my queue, in Settings → Playback, on by default: lining songs up
+  with Play next or Play last turns Repeat on, so the songs you queued play
+  again. Turn Repeat off and it stays off until your next queue.
+
 ## [0.13.0] - 2026-12-04
 
 ### Added

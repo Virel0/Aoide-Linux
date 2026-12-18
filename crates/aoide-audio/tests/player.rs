@@ -107,6 +107,7 @@ fn crossfade_on_blends_between_albums_and_album_lock_keeps_runs_gapless() {
         .set_settings(PlayerSettings {
             crossfade: true,
             album_lock: true,
+            ..PlayerSettings::default()
         })
         .unwrap();
     rig.player.play_tracks(tracks.clone(), 0, false).unwrap();
