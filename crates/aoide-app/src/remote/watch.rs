@@ -253,6 +253,7 @@ mod tests {
             route: away.route().clone(),
             tunnel: None,
             retired: None,
+            misses: 0,
         };
         let through = look(&watch, &mut in_use).await;
         let me = away.me().await.map(|me| me.username);
