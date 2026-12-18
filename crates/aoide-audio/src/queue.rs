@@ -92,6 +92,10 @@ pub struct PlayQueue<T> {
     position: Option<usize>,
     /// What happens at the end of a track or of the queue.
     pub repeat_mode: RepeatMode,
+    /// Turns repeat-all on when songs start to be queued by hand (Play Next or
+    /// Play Last with nothing queued by hand yet), so what was lined up plays
+    /// again. Repeat turned off after that stays off until the next queue.
+    pub repeats_queued_songs: bool,
     /// The entry playing started from: the song picked, or the first of a list.
     /// With songs queued by hand, repeat-all loops it and them.
     start_entry_id: Option<EntryId>,
@@ -105,6 +109,7 @@ impl<T> Default for PlayQueue<T> {
             unshuffled: None,
             position: None,
             repeat_mode: RepeatMode::Off,
+            repeats_queued_songs: false,
             start_entry_id: None,
             rng: SplitMix::seeded(),
         }
@@ -458,6 +463,7 @@ impl<T: Clone> PlayQueue<T> {
         if tracks.is_empty() {
             return;
         }
+        self.repeat_if_starting_a_queue();
         let Some(position) = self.position else {
             self.load(tracks, 0, false);
             return;
@@ -475,6 +481,16 @@ impl<T: Clone> PlayQueue<T> {
                 Some(anchor) => splice_in(saved, anchor + 1, &new_entries),
                 None => saved.extend(new_entries),
             }
+        }
+    }
+
+    /// See `repeats_queued_songs`. Called before the songs go in.
+    fn repeat_if_starting_a_queue(&mut self) {
+        if self.repeats_queued_songs
+            && self.repeat_mode == RepeatMode::Off
+            && self.lane().is_empty()
+        {
+            self.repeat_mode = RepeatMode::All;
         }
     }
 
@@ -502,6 +518,7 @@ impl<T: Clone> PlayQueue<T> {
         if tracks.is_empty() {
             return;
         }
+        self.repeat_if_starting_a_queue();
         let new_entries: Vec<QueueEntry<T>> = tracks
             .into_iter()
             .map(|track| QueueEntry::new(track, true))

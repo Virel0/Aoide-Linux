@@ -7,6 +7,11 @@ state of every feature in more detail.
 
 ## [Unreleased]
 
+### Added
+- Repeat my queue, in Settings → Playback, on by default: lining songs up
+  with Play next or Play last turns Repeat on, so the songs you queued play
+  again. Turn Repeat off and it stays off until your next queue.
+
 ### Security
 - serde_json 1.0.157, for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
   RUSTSEC-2026-0659 (a `RawValue` read from a map skipped JSON validation,
