@@ -7,6 +7,12 @@ state of every feature in more detail.
 
 ## [Unreleased]
 
+### Added
+- Sounds like, in Search: Search by description also finds songs by how they
+  sound, through Melete's own AI, with nothing sent outside your server.
+  Offered when Melete has it (0.15.0 and later, with its local AI and search
+  by sound turned on), even with the other AI features off.
+
 ## [0.13.0] - 2026-12-04
 
 ### Added

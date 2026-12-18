@@ -81,6 +81,9 @@ pub(crate) struct Signed {
     pub together: crate::together::Together,
     /// Whether Search by description and Mixes are offered: the server's AI.
     pub ai: crate::smart::Ai,
+    /// Whether the server finds songs by how they sound (Melete's own AI),
+    /// which Search by description also asks for.
+    pub sound_search: bool,
     /// The signed-in person's profile picture (an `avatar_url`), once asked.
     pub avatar: Option<String>,
     /// Their collections made in Melete's web, as last listed.
@@ -130,6 +133,7 @@ impl Signed {
             info: None,
             together: Default::default(),
             ai: Default::default(),
+            sound_search: false,
             avatar: None,
             web_collections: Vec::new(),
         }

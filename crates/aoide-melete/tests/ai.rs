@@ -2,7 +2,7 @@
 //! 127.0.0.1.
 
 use aoide_melete::{
-    Credentials, Device, Error, MeleteClient, MusicFilters, MusicOrdering, ServerAddress,
+    AiAbout, Credentials, Device, Error, MeleteClient, MusicFilters, MusicOrdering, ServerAddress,
 };
 use serde_json::json;
 use wiremock::matchers::{body_json, header, method, path};
@@ -202,4 +202,73 @@ async fn a_server_from_before_music_ai_answers_not_found() {
             "{route}"
         );
     }
+}
+
+#[tokio::test]
+async fn search_by_sound_is_said_apart_from_ai_and_is_off_when_a_melete_doesnt_say() {
+    for (body, expected) in [
+        (
+            json!({"enabled": false, "sound_search": true}),
+            AiAbout {
+                enabled: false,
+                sound_search: true,
+            },
+        ),
+        (
+            json!({"enabled": true}),
+            AiAbout {
+                enabled: true,
+                sound_search: false,
+            },
+        ),
+    ] {
+        let server = answering("/api/v1/ai", 200, body).await;
+        assert_eq!(signed_in(&server.uri()).ai_about().await, Ok(expected));
+    }
+}
+
+#[tokio::test]
+async fn songs_that_sound_like_a_description_come_back_nearest_first() {
+    let track = |id: i64, title: &str| {
+        json!({
+            "id": id, "title": title, "album_id": 3, "album": "Low Tide",
+            "album_artist": "The Quiet Engines", "track_number": 1, "disc_number": 1,
+            "year": 2019, "duration_seconds": 201.0, "genres": [], "codec": "flac",
+            "bitrate_kbps": 900, "sample_rate": 44100, "bit_depth": 16, "channels": 2,
+            "isrc": null, "liked": false, "artists": [{"id": 4, "name": "The Quiet Engines"}],
+        })
+    };
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/ai/music/sound-search"))
+        .and(header("authorization", format!("Bearer {TOKEN}").as_str()))
+        .and(body_json(json!({"query": "slow, sad piano"})))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"results": [track(3, "Nocturne"), track(1, "Rain")]})),
+        )
+        .mount(&server)
+        .await;
+    let songs = signed_in(&server.uri())
+        .songs_sounding_like("slow, sad piano")
+        .await
+        .unwrap();
+    let names: Vec<_> = songs
+        .iter()
+        .map(|s| (s.id.as_str(), s.name.as_str()))
+        .collect();
+    assert_eq!(names, [("3", "Nocturne"), ("1", "Rain")]);
+
+    let off = answering(
+        "/api/v1/ai/music/sound-search",
+        503,
+        json!({"error": "off"}),
+    )
+    .await;
+    assert!(matches!(
+        signed_in(&off.uri())
+            .songs_sounding_like("slow, sad piano")
+            .await,
+        Err(Error::Http { status: 503, .. })
+    ));
 }
