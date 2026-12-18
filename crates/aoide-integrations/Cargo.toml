@@ -17,7 +17,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # Comparing the running version with the latest release's tag.
 semver = "1.0.28"
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 thiserror = "2.0.21"
 # Which language the lyrics are in: trigram detection, 69 languages, no models.
 whatlang = { version = "0.18.0", default-features = false }

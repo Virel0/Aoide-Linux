@@ -12,6 +12,12 @@ state of every feature in more detail.
   with Play next or Play last turns Repeat on, so the songs you queued play
   again. Turn Repeat off and it stays off until your next queue.
 
+### Security
+- serde_json 1.0.157, for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659 (a `RawValue` read from a map skipped JSON validation,
+  parsing a `Value` from untrusted input could overflow the stack, and a
+  `bool` map key could give an error message that isn't UTF-8).
+
 ## [0.13.0] - 2026-12-04
 
 ### Added
