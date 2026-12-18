@@ -25,6 +25,10 @@ const AWAY: Duration = Duration::from_secs(20);
 /// How long a tunnel stays open after coming home, unused by new requests: a
 /// song already playing reads on through the address it started with.
 const LINGER: Duration = Duration::from_secs(15 * 60);
+/// Looks in a row the tunnel may miss before it's dropped and started afresh.
+/// One miss (a signal or a Wi-Fi dropping for a moment) keeps it and every
+/// request on it: dropping it cut off a song reading through it.
+const MISSES: u32 = 3;
 
 #[derive(Clone)]
 struct Watch {
@@ -49,6 +53,8 @@ struct InUse {
     tunnel: Option<Tunnel>,
     /// The tunnel last used, left open for what's still reading through it.
     retired: Option<(Tunnel, std::time::Instant)>,
+    /// Looks in a row the tunnel in use didn't answer.
+    misses: u32,
 }
 
 impl InUse {
@@ -61,8 +67,16 @@ impl InUse {
         Ok(())
     }
 
+    /// The tunnel in use didn't answer a look: whether it's missed enough
+    /// looks in a row to be dropped and started afresh.
+    fn missed(&mut self) -> bool {
+        self.misses += 1;
+        self.misses >= MISSES
+    }
+
     /// New requests back to the usual address; the tunnel lingers a while.
     fn retire(&mut self) {
+        self.misses = 0;
         self.route.set(None);
         if let Some(tunnel) = self.tunnel.take() {
             self.retired = Some((tunnel, std::time::Instant::now()));
@@ -111,14 +125,20 @@ async fn look(watch: &Watch, in_use: &mut InUse) -> Way {
         }
     }
     if answers(&watch.client).await {
+        in_use.misses = 0;
         return Way::Tunnel;
     }
-    // A tunnel that doesn't answer is started afresh next time, its endpoint
-    // looked up again: the home address may have changed.
+    let words = "Melete didn't answer through its tunnel either".to_owned();
+    if !in_use.missed() {
+        return Way::Neither(words);
+    }
+    // A tunnel that keeps not answering is started afresh next time, its
+    // endpoint looked up again: the home address may have changed.
+    in_use.misses = 0;
     in_use.route.set(None);
     in_use.tunnel = None;
     in_use.retired = None;
-    Way::Neither("Melete didn't answer through its tunnel either".to_owned())
+    Way::Neither(words)
 }
 
 fn run(watch: &Watch) -> impl Stream<Item = App> + use<> {
@@ -128,6 +148,7 @@ fn run(watch: &Watch) -> impl Stream<Item = App> + use<> {
             route: watch.client.route().clone(),
             tunnel: None,
             retired: None,
+            misses: 0,
         };
         loop {
             let way = look(&watch, &mut in_use).await;
@@ -165,7 +186,7 @@ pub fn subscription(
 
 #[cfg(test)]
 mod tests {
-    //! Against a real Melete with its tunnel on, ignored unless asked for:
+    //! Mostly against a real Melete with its tunnel on, ignored unless asked for:
     //! `MELETE_LIVE_SERVER` (its HTTP `host:port`), `MELETE_LIVE_ENDPOINT` (its
     //! tunnel's `host:port`) and `MELETE_LIVE_TOKEN_FILE` (a signed-in token).
 
@@ -191,6 +212,21 @@ mod tests {
             access_token: token.trim().to_owned(),
             username: "tester".into(),
         })
+    }
+
+    #[test]
+    fn a_tunnel_is_dropped_only_after_missing_looks_in_a_row() {
+        let mut in_use = InUse {
+            route: Route::default(),
+            tunnel: None,
+            retired: None,
+            misses: 0,
+        };
+        assert!(!in_use.missed());
+        assert!(!in_use.missed());
+        assert!(in_use.missed(), "the third in a row");
+        in_use.retire();
+        assert!(!in_use.missed(), "coming home starts the count again");
     }
 
     #[tokio::test(flavor = "multi_thread")]

@@ -7,6 +7,12 @@ state of every feature in more detail.
 
 ## [Unreleased]
 
+### Fixed
+- Away from home, a tunnel that misses one check (a signal or a Wi-Fi
+  dropping for a moment) is kept, with every request on it, instead of being
+  dropped at once, which cut off a song playing through it. Only three missed
+  checks in a row start it afresh.
+
 ## [0.13.0] - 2026-12-04
 
 ### Added
