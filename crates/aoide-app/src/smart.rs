@@ -23,7 +23,7 @@ mod grounding;
 
 pub use describe::{Described, Failure};
 
-use describe::search_by_description;
+use describe::{search_by_description, sounding_like};
 
 /// Whether the server's music AI is offered this session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -47,6 +47,9 @@ impl Ai {
 pub enum Message {
     /// What the server said of its AI, at sign-in or in an answer.
     Learnt(Ai),
+    /// What the server said of its AI at sign-in: whether it's on, and
+    /// whether it finds songs by how they sound.
+    Said(aoide_melete::AiAbout),
     /// Search's "Search by description", for the page with this key.
     Describe { page: u64, phrase: String },
 }
@@ -55,10 +58,9 @@ pub enum Message {
 /// it offered, for the first answer to decide.
 pub fn ask(client: MeleteClient) -> Task<AppMessage> {
     Task::perform(
-        async move { client.ai_enabled().await },
+        async move { client.ai_about().await },
         |answer| match answer {
-            Ok(true) => AppMessage::Ignore,
-            Ok(false) => AppMessage::Smart(Message::Learnt(Ai::Off)),
+            Ok(about) => AppMessage::Smart(Message::Said(about)),
             Err(error) => {
                 log::warn!("The server didn't say whether its AI is on: {error}");
                 AppMessage::Ignore
@@ -97,6 +99,15 @@ impl App {
                 }
                 Task::none()
             }
+            Message::Said(about) => {
+                if let Some(signed) = self.session.as_mut() {
+                    signed.sound_search = about.sound_search;
+                    if !about.enabled {
+                        signed.ai = Ai::Off;
+                    }
+                }
+                Task::none()
+            }
             Message::Describe { page, phrase } => self.describe(page, phrase),
         }
     }
@@ -108,8 +119,24 @@ impl App {
             return Task::none();
         };
         let asked = phrase.clone();
+        let (client, store) = (signed.connection.client.clone(), self.store.clone());
+        let (filters, sound) = (signed.ai.offered(), signed.sound_search);
         Task::perform(
-            search_by_description(signed.connection.client.clone(), self.store.clone(), phrase),
+            async move {
+                // Asked first and kept apart: it isn't counted with the AI
+                // searches, and the filters may be off while it's on.
+                let sounds = if sound {
+                    sounding_like(&client, &phrase).await
+                } else {
+                    Vec::new()
+                };
+                let described = if filters {
+                    search_by_description(client, store, phrase).await
+                } else {
+                    Ok(Described::default())
+                };
+                described.map(|found| Described { sounds, ..found })
+            },
             std::convert::identity,
         )
         .then(move |result| {

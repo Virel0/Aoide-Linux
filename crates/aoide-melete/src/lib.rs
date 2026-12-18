@@ -87,7 +87,7 @@ mod tunnel;
 mod two_factor;
 
 pub use address::ServerAddress;
-pub use ai::{MusicFilters, MusicMix, MusicOrdering};
+pub use ai::{AiAbout, MusicFilters, MusicMix, MusicOrdering};
 pub use auth::{Credentials, Device, QuickConnectCode, ServerInfo, UserName};
 pub use client::MeleteClient;
 pub use collections::{COLLECTION_PAGE_MAX, Collection};
