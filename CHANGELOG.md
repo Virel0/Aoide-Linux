@@ -22,6 +22,12 @@ state of every feature in more detail.
   leaves out Melete's own messages about it. A request that failed says
   "Couldn't be found".
 
+### Fixed
+- Away from home, a tunnel that misses one check (a signal or a Wi-Fi
+  dropping for a moment) is kept, with every request on it, instead of being
+  dropped at once, which cut off a song playing through it. Only three missed
+  checks in a row start it afresh.
+
 ### Security
 - serde_json 1.0.157, for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
   RUSTSEC-2026-0659 (a `RawValue` read from a map skipped JSON validation,
