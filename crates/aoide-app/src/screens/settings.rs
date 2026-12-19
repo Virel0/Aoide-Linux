@@ -85,6 +85,7 @@ pub enum Toggle {
     SkipSilence,
     LevelVolume,
     InfinityAlbums,
+    RepeatMyQueue,
 }
 
 impl Toggle {
@@ -96,6 +97,7 @@ impl Toggle {
             Toggle::SkipSilence => settings.skip_silence = on,
             Toggle::LevelVolume => settings.level_volume = on,
             Toggle::InfinityAlbums => settings.infinity_albums = on,
+            Toggle::RepeatMyQueue => settings.repeat_my_queue = on,
         }
     }
 }
@@ -334,13 +336,21 @@ fn playback_section<'a>(
                 key
             ),
             switch("Infinity", settings.infinity, Toggle::Infinity, key),
+            switch(
+                "Repeat my queue",
+                settings.repeat_my_queue,
+                Toggle::RepeatMyQueue,
+                key
+            ),
             crate::screens::equalizer::settings_row(&extras.config.sound),
             crate::player_menu::transcode_rows(&extras.config.sound.transcode),
         ],
         "Crossfade fades one song into the next instead of stopping between them, longer when \
          the two are at the same tempo. Keep albums whole leaves consecutive tracks of one album \
          running straight into each other, the way they were sequenced. Infinity keeps the queue \
-         going when it runs out, with songs your server picks to follow the one playing.",
+         going when it runs out, with songs your server picks to follow the one playing. Repeat \
+         my queue turns on Repeat when you start lining songs up with Play next or Play last, so \
+         they play again; turn Repeat off and it stays off until your next queue.",
     )
 }
 
@@ -538,6 +548,7 @@ mod tests {
         Toggle::SkipSilence.apply(&mut settings, false);
         Toggle::LevelVolume.apply(&mut settings, false);
         Toggle::InfinityAlbums.apply(&mut settings, true);
+        Toggle::RepeatMyQueue.apply(&mut settings, false);
         assert_eq!(
             settings,
             Settings {
@@ -548,6 +559,7 @@ mod tests {
                 level_volume: false,
                 lyric_offset_ms: 0,
                 infinity_albums: true,
+                repeat_my_queue: false,
             }
         );
     }

@@ -44,6 +44,9 @@ pub struct PlayerSettings {
     pub crossfade: bool,
     /// Keep album runs gapless whatever Crossfade says.
     pub album_lock: bool,
+    /// Queueing songs by hand turns repeat on: see
+    /// [`PlayQueue::repeats_queued_songs`].
+    pub repeat_queued_songs: bool,
 }
 
 impl Default for PlayerSettings {
@@ -51,6 +54,7 @@ impl Default for PlayerSettings {
         Self {
             crossfade: false,
             album_lock: true,
+            repeat_queued_songs: false,
         }
     }
 }
@@ -120,6 +124,7 @@ impl Player {
     /// As [`EngineHandle::load`]: the engine has gone, or no decode thread could be started.
     pub fn set_settings(&mut self, settings: PlayerSettings) -> Result<()> {
         self.settings = settings;
+        self.queue.repeats_queued_songs = settings.repeat_queued_songs;
         self.replan()
     }
 
