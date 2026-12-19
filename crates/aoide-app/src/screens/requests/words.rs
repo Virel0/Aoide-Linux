@@ -17,7 +17,8 @@ pub fn kind_word(kind: RequestKind) -> &'static str {
     }
 }
 
-/// Where a request stands, in words.
+/// Where a request stands, in words. It never says where the music comes from
+/// or how Melete gets it, and leaves out Melete's own messages, which can.
 pub fn standing(request: &MusicRequest) -> String {
     match request.state {
         RequestState::Requested => "Waiting for approval".to_owned(),
@@ -33,28 +34,19 @@ pub fn standing(request: &MusicRequest) -> String {
 }
 
 fn progress(progress: &Progress) -> String {
-    let from = match progress.source.as_deref() {
-        Some("soulseek") => " from Soulseek",
-        Some("torrent") => " by torrent",
-        Some("youtube") => " from YouTube",
-        _ => "",
-    };
     match (progress.step.as_str(), progress.percent) {
-        ("downloading", Some(percent)) => format!("Downloading{from}, {percent:.0}%"),
-        ("downloading", None) => format!("Downloading{from}"),
-        ("wanted", _) => "Approved, waiting to be looked for".to_owned(),
-        ("searching", _) => "Looking for a download".to_owned(),
+        ("downloading", Some(percent)) => format!("On its way, {percent:.0}%"),
+        ("downloading", None) => "On its way".to_owned(),
+        ("wanted", _) => "Approved, waiting its turn".to_owned(),
+        ("searching", _) => "Being looked for".to_owned(),
         ("transferring", _) => match &progress.copied {
-            Some(copied) => format!("Copying to your server: {}", copying(copied)),
-            None => "Copying to your server".to_owned(),
+            Some(copied) => format!("On its way: {}", copying(copied)),
+            None => "On its way".to_owned(),
         },
         ("importing", _) => "Adding to your library".to_owned(),
         ("in_library", _) => "In your library".to_owned(),
-        ("failed", _) => progress.message.clone().map_or_else(
-            || "Couldn't be fetched".to_owned(),
-            |m| format!("Couldn't be fetched: {m}"),
-        ),
-        (other, _) => progress.message.clone().unwrap_or_else(|| other.to_owned()),
+        ("failed", _) => "Couldn't be found".to_owned(),
+        _ => "Approved".to_owned(),
     }
 }
 
@@ -92,21 +84,12 @@ fn size(bytes: u64) -> String {
     format!("{bytes} bytes")
 }
 
-/// The finer points under where a request stands: Melete's latest word when it
-/// says more, who decided and when, and when it last changed.
+/// The finer points under where a request stands: who decided and when, and
+/// when it last changed.
 pub fn detail(request: &MusicRequest, now_secs: i64) -> Option<String> {
     let when = |secs: i64| ago(secs * 1000, now_secs * 1000);
     let mut parts = Vec::new();
     let step = request.progress.as_ref().map(|p| p.step.as_str());
-    if let Some(progress) = &request.progress
-        && let Some(message) = &progress.message
-        && !matches!(step, Some("failed" | "in_library"))
-        && !standing(request)
-            .to_lowercase()
-            .contains(&message.to_lowercase())
-    {
-        parts.push(message.clone());
-    }
     match (request.state, &request.decided_by, request.decided_at) {
         (RequestState::Requested, _, _) => {
             parts.push(format!("Asked {}", when(request.created_at)))
@@ -214,7 +197,7 @@ mod tests {
         );
         assert_eq!(
             standing_of(RequestState::Approved, Some(("downloading", Some(42.4)))),
-            "Downloading, 42%"
+            "On its way, 42%"
         );
         assert_eq!(
             standing_of(RequestState::Approved, Some(("in_library", None))),
@@ -222,15 +205,15 @@ mod tests {
         );
         assert_eq!(
             standing_of(RequestState::Approved, Some(("failed", None))),
-            "Couldn't be fetched: No release fits the profile"
+            "Couldn't be found"
         );
     }
 
     #[test]
-    fn a_download_names_its_source_and_a_copy_its_progress() {
+    fn a_request_never_names_its_source_and_a_copy_says_its_progress() {
         let mut downloading = request(RequestState::Approved, Some(("downloading", Some(10.0))));
         downloading.progress.as_mut().unwrap().source = Some("soulseek".into());
-        assert_eq!(standing(&downloading), "Downloading from Soulseek, 10%");
+        assert_eq!(standing(&downloading), "On its way, 10%");
         let mut copying = request(RequestState::Approved, Some(("transferring", None)));
         copying.progress.as_mut().unwrap().copied = Some(Copying {
             bytes: 120_000_000,
@@ -240,12 +223,12 @@ mod tests {
         });
         assert_eq!(
             standing(&copying),
-            "Copying to your server: 120 MB of 3.4 GB, 12 MB/s, about 5 minutes left"
+            "On its way: 120 MB of 3.4 GB, 12 MB/s, about 5 minutes left"
         );
     }
 
     #[test]
-    fn the_detail_says_who_decided_when_and_the_latest_word() {
+    fn the_detail_says_who_decided_and_when_never_meletes_message() {
         assert_eq!(
             detail(&request(RequestState::Requested, None), NOW).as_deref(),
             Some("Asked 2 hours ago")
@@ -256,17 +239,11 @@ mod tests {
         searching.progress.as_mut().unwrap().updated_at = Some(NOW - 120);
         assert_eq!(
             detail(&searching, NOW).as_deref(),
-            Some(
-                "No release fits the profile \u{b7} Approved by admin 1 hour ago \u{b7} Updated 2 minutes ago"
-            )
+            Some("Approved by admin 1 hour ago \u{b7} Updated 2 minutes ago")
         );
         let mut failed = request(RequestState::Approved, Some(("failed", None)));
         failed.decided_at = Some(NOW - 30);
-        assert_eq!(
-            detail(&failed, NOW).as_deref(),
-            Some("Approved just now"),
-            "the failure's message is in the standing already"
-        );
+        assert_eq!(detail(&failed, NOW).as_deref(), Some("Approved just now"));
     }
 
     #[test]
@@ -328,9 +305,9 @@ mod tests {
     }
 
     #[test]
-    fn a_song_from_youtube_says_so() {
+    fn a_song_from_youtube_says_only_that_its_on_its_way() {
         let mut downloading = request(RequestState::Approved, Some(("downloading", None)));
         downloading.progress.as_mut().unwrap().source = Some("youtube".into());
-        assert_eq!(standing(&downloading), "Downloading from YouTube");
+        assert_eq!(standing(&downloading), "On its way");
     }
 }
