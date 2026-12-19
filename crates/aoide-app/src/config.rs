@@ -62,6 +62,9 @@ pub struct Settings {
     pub lyric_offset_ms: i32,
     /// Infinity adds whole albums chosen by taste instead of single songs.
     pub infinity_albums: bool,
+    /// Queueing songs by hand turns repeat on, so they play again. On by
+    /// default, as on the phone.
+    pub repeat_my_queue: bool,
 }
 
 impl Settings {
@@ -72,6 +75,7 @@ impl Settings {
         aoide_audio::PlayerSettings {
             crossfade: self.crossfade,
             album_lock: self.keep_albums_whole,
+            repeat_queued_songs: self.repeat_my_queue,
         }
     }
 
@@ -91,6 +95,7 @@ impl Default for Settings {
             level_volume: true,
             lyric_offset_ms: 0,
             infinity_albums: false,
+            repeat_my_queue: true,
         }
     }
 }
@@ -313,6 +318,7 @@ mod tests {
                 level_volume: false,
                 lyric_offset_ms: -250,
                 infinity_albums: true,
+                repeat_my_queue: false,
             },
             volume: 0.5,
             system: crate::system::SystemSettings::default(),

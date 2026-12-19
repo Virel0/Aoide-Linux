@@ -8,6 +8,9 @@ state of every feature in more detail.
 ## [Unreleased]
 
 ### Added
+- Repeat my queue, in Settings → Playback, on by default: lining songs up
+  with Play next or Play last turns Repeat on, so the songs you queued play
+  again. Turn Repeat off and it stays off until your next queue.
 - Sounds like, in Search: Search by description also finds songs by how they
   sound, through Melete's own AI, with nothing sent outside your server.
   Offered when Melete has it (0.15.0 and later, with its local AI and search
@@ -18,7 +21,6 @@ state of every feature in more detail.
   42%", "In your library"), never where the music comes from or how, and
   leaves out Melete's own messages about it. A request that failed says
   "Couldn't be found".
-
 
 ### Security
 - serde_json 1.0.157, for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
