@@ -586,3 +586,58 @@ fn found_songs_are_not_picks_and_are_not_looped() {
     assert_eq!(queue.advance_automatically(), AdvanceOutcome::Moved);
     assert_eq!(current(&queue), Some("a2"));
 }
+
+// Repeating songs queued by hand
+
+#[test]
+fn queueing_a_song_with_nothing_queued_turns_repeat_all_on_only_when_asked() {
+    let mut queue = loaded(&["a", "b", "c"], 0);
+    queue.play_next(tracks(&["x"]));
+    assert_eq!(queue.repeat_mode, RepeatMode::Off, "off unless chosen");
+
+    let mut asked = PlayQueue::new();
+    asked.repeats_queued_songs = true;
+    asked.load(tracks(&["a", "b", "c"]), 0, false);
+    assert_eq!(
+        asked.repeat_mode,
+        RepeatMode::Off,
+        "playing an album isn't queueing"
+    );
+    asked.append(tracks(&["x"]));
+    assert_eq!(asked.repeat_mode, RepeatMode::All);
+}
+
+#[test]
+fn repeat_turned_off_with_songs_still_queued_stays_off_until_the_next_queue() {
+    let mut queue = PlayQueue::new();
+    queue.repeats_queued_songs = true;
+    queue.load(tracks(&["a", "b"]), 0, false);
+    queue.play_next(tracks(&["x"]));
+    queue.repeat_mode = RepeatMode::Off;
+    queue.append(tracks(&["y"]));
+    assert_eq!(queue.repeat_mode, RepeatMode::Off);
+
+    queue.advance_automatically();
+    queue.advance_automatically();
+    assert!(queue.lane().is_empty(), "x and y have played");
+    queue.play_next(tracks(&["z"]));
+    assert_eq!(queue.repeat_mode, RepeatMode::All);
+}
+
+#[test]
+fn repeat_one_is_left_as_it_is() {
+    let mut queue = PlayQueue::new();
+    queue.repeats_queued_songs = true;
+    queue.load(tracks(&["a"]), 0, false);
+    queue.repeat_mode = RepeatMode::One;
+    queue.play_next(tracks(&["x"]));
+    assert_eq!(queue.repeat_mode, RepeatMode::One);
+}
+
+#[test]
+fn songs_queued_into_an_empty_queue_start_one() {
+    let mut queue = PlayQueue::new();
+    queue.repeats_queued_songs = true;
+    queue.append(tracks(&["x"]));
+    assert_eq!(queue.repeat_mode, RepeatMode::All);
+}

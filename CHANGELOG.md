@@ -7,6 +7,11 @@ state of every feature in more detail.
 
 ## [Unreleased]
 
+### Added
+- Repeat my queue, in Settings → Playback, on by default: lining songs up
+  with Play next or Play last turns Repeat on, so the songs you queued play
+  again. Turn Repeat off and it stays off until your next queue.
+
 ### Changed
 - A request says only how far it has got ("Being looked for", "On its way,
   42%", "In your library"), never where the music comes from or how, and
@@ -18,7 +23,6 @@ state of every feature in more detail.
   dropping for a moment) is kept, with every request on it, instead of being
   dropped at once, which cut off a song playing through it. Only three missed
   checks in a row start it afresh.
-
 
 ### Security
 - serde_json 1.0.157, for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
