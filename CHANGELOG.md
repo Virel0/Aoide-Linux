@@ -11,6 +11,10 @@ state of every feature in more detail.
 - Repeat my queue, in Settings → Playback, on by default: lining songs up
   with Play next or Play last turns Repeat on, so the songs you queued play
   again. Turn Repeat off and it stays off until your next queue.
+- Sounds like, in Search: Search by description also finds songs by how they
+  sound, through Melete's own AI, with nothing sent outside your server.
+  Offered when Melete has it (0.15.0 and later, with its local AI and search
+  by sound turned on), even with the other AI features off.
 
 ### Changed
 - A request says only how far it has got ("Being looked for", "On its way,

@@ -153,6 +153,8 @@ pub struct View<'a> {
     pub can_go_back: bool,
     /// Whether the server's AI offers Search by description and Mixes.
     pub ai: crate::smart::Ai,
+    /// Whether the server finds songs by how they sound.
+    pub sound_search: bool,
     /// A failure's details are shown.
     pub details: bool,
     /// The page's colours from its cover, when it has them and the window

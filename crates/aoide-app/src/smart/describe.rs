@@ -21,7 +21,7 @@ const ORDER_POOL: usize = 500;
 const MAX_YEARS: i32 = 150;
 
 /// What a description found.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Described {
     /// The filters in words, or `None` when the description gave nothing to
     /// filter by (the plain search stands).
@@ -29,6 +29,9 @@ pub struct Described {
     pub songs: Vec<TrackMeta>,
     /// Why there are no filters, or why nothing could match.
     pub note: Option<String>,
+    /// Songs that sound like the description, nearest first, when the server
+    /// finds songs by sound (Melete's own AI).
+    pub sounds: Vec<TrackMeta>,
 }
 
 /// Why a description could not be searched, or a mix made.
@@ -209,6 +212,7 @@ pub async fn search_by_description(
         return Ok(Described {
             understood: None,
             songs: Vec::new(),
+            sounds: Vec::new(),
             note: Some(
                 "That description gave nothing to filter by, so the plain search stands."
                     .to_owned(),
@@ -223,6 +227,7 @@ pub async fn search_by_description(
         return Ok(Described {
             understood: Some(words),
             songs: Vec::new(),
+            sounds: Vec::new(),
             note: Some("Nothing in your library is from those years.".to_owned()),
         });
     };
@@ -238,8 +243,21 @@ pub async fn search_by_description(
     Ok(Described {
         understood: Some(words),
         songs: songs.iter().map(TrackMeta::from_item).collect(),
+        sounds: Vec::new(),
         note: None,
     })
+}
+
+/// Songs that sound like `phrase`, or none when the server couldn't say: a
+/// failure here never hides what the filters found.
+pub async fn sounding_like(client: &MeleteClient, phrase: &str) -> Vec<TrackMeta> {
+    match client.songs_sounding_like(phrase).await {
+        Ok(songs) => songs.iter().map(TrackMeta::from_item).collect(),
+        Err(error) => {
+            log::warn!("Search by sound failed: {error}");
+            Vec::new()
+        }
+    }
 }
 
 #[cfg(test)]

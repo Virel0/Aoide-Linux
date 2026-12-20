@@ -11,7 +11,8 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::client::MeleteClient;
-use crate::{Error, Result};
+use crate::model::WireTrack;
+use crate::{Error, Item, Result};
 
 /// The order a description asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
@@ -82,25 +83,68 @@ pub struct MusicMix {
     pub rejected: Vec<String>,
 }
 
+/// What `/api/v1/ai` says the server's AI offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+pub struct AiAbout {
+    /// Search by description and mixes from a mood.
+    pub enabled: bool,
+    /// Finding songs by how they sound, apart from `enabled`: Melete's own
+    /// AI, from 0.15.0. False from an older Melete, which doesn't say.
+    #[serde(default)]
+    pub sound_search: bool,
+}
+
 #[derive(Deserialize)]
-struct About {
-    enabled: bool,
+struct Sounding {
+    results: Vec<WireTrack>,
 }
 
 impl MeleteClient {
-    /// Whether the server's AI features are on. A way in that doesn't reach
-    /// `/api/v1/ai` (HTTP 403 or 404, as on a music-only one) reads as off.
+    /// Which of the server's AI features are on. A way in that doesn't reach
+    /// `/api/v1/ai` (HTTP 403 or 404, as on a music-only one) reads as none.
     ///
     /// # Errors
     ///
     /// The [request errors](MeleteClient#errors), but for a 403 or a 404,
-    /// which are `Ok(false)`.
-    pub async fn ai_enabled(&self) -> Result<bool> {
-        match self.get::<About>(&["api", "v1", "ai"], &[]).await {
-            Ok(about) => Ok(about.enabled),
-            Err(Error::NotFound { .. } | Error::Http { status: 403, .. }) => Ok(false),
+    /// which are none on.
+    pub async fn ai_about(&self) -> Result<AiAbout> {
+        match self.get::<AiAbout>(&["api", "v1", "ai"], &[]).await {
+            Ok(about) => Ok(about),
+            Err(Error::NotFound { .. } | Error::Http { status: 403, .. }) => Ok(AiAbout::default()),
             Err(error) => Err(error),
         }
+    }
+
+    /// Whether the server's AI features are on: [`ai_about`](Self::ai_about)'s
+    /// `enabled`.
+    ///
+    /// # Errors
+    ///
+    /// As [`ai_about`](Self::ai_about).
+    pub async fn ai_enabled(&self) -> Result<bool> {
+        Ok(self.ai_about().await?.enabled)
+    }
+
+    /// Up to 20 songs whose sound lies nearest `description` ("slow, sad
+    /// piano"), nearest first. Melete's own AI reads how each song sounds;
+    /// nothing leaves the server, and it isn't counted with the AI searches.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] with status 503 while search by sound is off, 400 for
+    /// a description that's empty or over 300 characters; otherwise the
+    /// [request errors](MeleteClient#errors).
+    pub async fn songs_sounding_like(&self, description: &str) -> Result<Vec<Item>> {
+        let body = json!({ "query": description });
+        let found: Sounding = self
+            .send_decoded(
+                Method::POST,
+                &["api", "v1", "ai", "music", "sound-search"],
+                &[],
+                Some(&body),
+            )
+            .await?;
+        Ok(found.results.into_iter().map(Item::from).collect())
     }
 
     /// `description` as filters over the library. Counts as one of the

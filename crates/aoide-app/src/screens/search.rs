@@ -194,7 +194,11 @@ impl State {
 
     pub fn artwork(&self) -> Vec<ArtKey> {
         let described = match &self.described {
-            Some((_, Load::Ready(found))) => super::track_art(&found.songs),
+            Some((_, Load::Ready(found))) => {
+                let mut art = super::track_art(&found.songs);
+                art.extend(super::track_art(&found.sounds));
+                art
+            }
             _ => Vec::new(),
         };
         let asked = self.asking.iter().flat_map(ask::Asking::artwork);
@@ -232,7 +236,10 @@ impl State {
             Some(Load::Ready(results)) => {
                 // Said only when a search by description found nothing either.
                 let described = self.described.as_ref().is_some_and(|(phrase, found)| {
-                    phrase == self.term.trim() && found.ready().is_some_and(|f| !f.songs.is_empty())
+                    phrase == self.term.trim()
+                        && found
+                            .ready()
+                            .is_some_and(|f| !f.songs.is_empty() || !f.sounds.is_empty())
                 });
                 if results.songs.is_empty()
                     && results.albums.is_empty()
@@ -295,15 +302,16 @@ impl State {
     }
 
     /// "Search by description" and what it found: offered for a phrase of
-    /// three words or more while the server's AI is. The phrase stays on
-    /// this computer until the button is pressed. A server without it, or
-    /// with it off, leaves the plain search alone, saying nothing.
+    /// three words or more while the server's AI is, or while it finds songs
+    /// by how they sound (shown under "Sounds like"). The phrase stays on
+    /// this computer until the button is pressed. A server without either
+    /// leaves the plain search alone, saying nothing.
     fn describe_view<'a>(&'a self, view: &View<'a>) -> Element<'a, App> {
         use aoide_integrations::music_ai::phrase::looks_like_a_phrase;
         let key = view.key;
         let term = self.term.trim();
         let mut part = column![].spacing(12);
-        if !view.ai.offered() {
+        if !view.ai.offered() && !view.sound_search {
             return part.into();
         }
         let shown = self.described.as_ref().filter(|(phrase, _)| phrase == term);
@@ -335,18 +343,29 @@ impl State {
                 if found.understood.is_some() && found.note.is_none() && found.songs.is_empty() {
                     part = part.push(widgets::empty("No songs match that description."));
                 }
+                let list = |songs: &'a [TrackMeta]| {
+                    widgets::track_list(
+                        songs,
+                        view,
+                        ListStyle {
+                            numbered: false,
+                            show_album: true,
+                        },
+                        PlaySource::Search,
+                    )
+                };
                 if !found.songs.is_empty() {
                     part = part
                         .push(text("Songs by description").size(20).font(widgets::BOLD))
-                        .push(widgets::track_list(
-                            &found.songs,
-                            view,
-                            ListStyle {
-                                numbered: false,
-                                show_album: true,
-                            },
-                            PlaySource::Search,
-                        ));
+                        .push(list(&found.songs));
+                }
+                if !found.sounds.is_empty() {
+                    part = part
+                        .push(text("Sounds like").size(20).font(widgets::BOLD))
+                        .push(list(&found.sounds));
+                } else if found.understood.is_none() && found.note.is_none() {
+                    // Only the search by sound was asked, and it found nothing.
+                    part = part.push(widgets::empty("Nothing sounds like that yet."));
                 }
             }
         }
