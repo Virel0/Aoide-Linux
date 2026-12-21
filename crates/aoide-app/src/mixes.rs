@@ -343,9 +343,11 @@ impl App {
         )
         .then(move |result| {
             let asked = asked.clone();
-            crate::smart::deliver(result.map(Box::new), move |result| {
-                AppMessage::Page(page, PageMsg::Mixes(M::Composed(asked, result)))
-            })
+            crate::smart::deliver(
+                crate::smart::Asked::Mixes,
+                result.map(Box::new),
+                move |result| AppMessage::Page(page, PageMsg::Mixes(M::Composed(asked, result))),
+            )
         })
     }
 

@@ -151,8 +151,10 @@ pub struct View<'a> {
     pub playlists: &'a [PlaylistSummary],
     pub favourites: &'a HashMap<String, bool>,
     pub can_go_back: bool,
-    /// Whether the server's AI offers Search by description and Mixes.
+    /// Whether the server's AI offers Search by description.
     pub ai: crate::smart::Ai,
+    /// Whether the server's AI offers Mixes.
+    pub mixes_ai: crate::smart::Ai,
     /// Whether the server finds songs by how they sound.
     pub sound_search: bool,
     /// A failure's details are shown.

@@ -140,7 +140,7 @@ impl State {
         let key = view.key;
         let send = move |m: Message| App::Page(key, PageMsg::Mixes(m));
         let mut body = column![widgets::title_bar("Mixes", view.can_go_back)].spacing(20);
-        if let Some((said, why)) = unavailable(view.ai) {
+        if let Some((said, why)) = unavailable(view.mixes_ai) {
             return widgets::page(
                 body.push(column![text(said), widgets::secondary(why).size(13)].spacing(10)),
             );
