@@ -337,7 +337,7 @@ fn playback_section<'a>(
             ),
             switch("Infinity", settings.infinity, Toggle::Infinity, key),
             switch(
-                "Repeat my queue",
+                "Repeat automatically",
                 settings.repeat_my_queue,
                 Toggle::RepeatMyQueue,
                 key
@@ -349,8 +349,9 @@ fn playback_section<'a>(
          the two are at the same tempo. Keep albums whole leaves consecutive tracks of one album \
          running straight into each other, the way they were sequenced. Infinity keeps the queue \
          going when it runs out, with songs your server picks to follow the one playing. Repeat \
-         my queue turns on Repeat when you start lining songs up with Play next or Play last, so \
-         they play again; turn Repeat off and it stays off until your next queue.",
+         automatically turns on Repeat when you play an album or playlist, or start lining songs \
+         up with Play next or Play last, so they play again; turn Repeat off and it stays off \
+         until the next one. It stands aside while Infinity is on.",
     )
 }
 

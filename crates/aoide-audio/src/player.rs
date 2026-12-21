@@ -44,7 +44,7 @@ pub struct PlayerSettings {
     pub crossfade: bool,
     /// Keep album runs gapless whatever Crossfade says.
     pub album_lock: bool,
-    /// Queueing songs by hand turns repeat on: see
+    /// Starting a list or queueing songs by hand turns repeat on: see
     /// [`PlayQueue::repeats_queued_songs`].
     pub repeat_queued_songs: bool,
 }
@@ -148,7 +148,8 @@ impl Player {
         self.replan()
     }
 
-    /// Replaces the queue with `tracks` and plays from `index`.
+    /// Replaces the queue with `tracks` and plays from `index`, through
+    /// [`PlayQueue::start`].
     ///
     /// # Errors
     ///
@@ -159,7 +160,7 @@ impl Player {
         index: usize,
         shuffled: bool,
     ) -> Result<()> {
-        self.queue.load(tracks, index, shuffled);
+        self.queue.start(tracks, index, shuffled);
         self.failures = 0;
         self.start_current(true)
     }

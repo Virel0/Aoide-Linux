@@ -92,9 +92,12 @@ pub struct PlayQueue<T> {
     position: Option<usize>,
     /// What happens at the end of a track or of the queue.
     pub repeat_mode: RepeatMode,
-    /// Turns repeat-all on when songs start to be queued by hand (Play Next or
-    /// Play Last with nothing queued by hand yet), so what was lined up plays
-    /// again. Repeat turned off after that stays off until the next queue.
+    /// Turns repeat-all on when a list of songs is started (an album, a
+    /// playlist, an artist's songs, a mix: see [`Self::start`]) and when songs
+    /// start to be queued by hand (Play Next or Play Last with nothing queued
+    /// by hand yet), so what was chosen plays again. Repeat turned off after
+    /// that stays off until the next list or queue. A single song started
+    /// alone doesn't turn it on, and repeat-one is left as it is.
     pub repeats_queued_songs: bool,
     /// The entry playing started from: the song picked, or the first of a list.
     /// With songs queued by hand, repeat-all loops it and them.
@@ -222,6 +225,17 @@ impl<T: Clone> PlayQueue<T> {
     pub fn load(&mut self, tracks: Vec<T>, index: usize, shuffled: bool) {
         self.replace(tracks, index, shuffled);
         self.start_entry_id = self.current().map(|entry| entry.id);
+    }
+
+    /// Starts what the listener chose: [`Self::load`], then repeat-all on if
+    /// `repeats_queued_songs` asks and it is a list of more than one song.
+    /// A queue put back as it was uses `load`, which leaves repeat alone.
+    pub fn start(&mut self, tracks: Vec<T>, index: usize, shuffled: bool) {
+        let is_list = tracks.len() > 1;
+        self.load(tracks, index, shuffled);
+        if self.repeats_queued_songs && self.repeat_mode == RepeatMode::Off && is_list {
+            self.repeat_mode = RepeatMode::All;
+        }
     }
 
     fn replace(&mut self, tracks: Vec<T>, index: usize, shuffled: bool) {
