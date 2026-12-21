@@ -46,8 +46,10 @@ pub fn view<'a>(app: &'a App, signed: &'a Signed, panel: Panel) -> Element<'a, M
         text(current.map_or("Not playing", |m| m.title.as_str()))
             .size(16)
             .font(widgets::BOLD),
-        widgets::secondary(current.map_or("", |m| m.artist.as_str())).size(13),
     ]
+    .push(reading(current.and_then(|m| m.title_reading.as_deref())))
+    .push(widgets::secondary(current.map_or("", |m| m.artist.as_str())).size(13))
+    .push(reading(current.and_then(|m| m.artist_reading.as_deref())))
     .spacing(6)
     .align_x(Center);
 
@@ -64,4 +66,9 @@ pub fn view<'a>(app: &'a App, signed: &'a Signed, panel: Panel) -> Element<'a, M
     .height(Fill)
     .style(theme::artwork::tinted(theme::side, app.playing_look()))
     .into()
+}
+
+/// A name's reading under it, quieter and smaller.
+fn reading<'a>(line: Option<&'a str>) -> Option<iced::widget::Text<'a>> {
+    line.map(|line| widgets::secondary(line).size(12))
 }

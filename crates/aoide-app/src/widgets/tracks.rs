@@ -6,6 +6,7 @@ use iced::{Center, Element, Fill, Length};
 
 use super::art::art;
 use super::menu_strip::menu_strip;
+use super::reading::{reading_line, with_reading};
 use super::{SEMIBOLD, duration, secondary};
 use crate::actions::{PlayRequest, RowAction};
 use crate::app::Message;
@@ -70,24 +71,28 @@ pub fn track_list_with_headings<'a>(
 
 /// A row's second line. An album's own list names the artist only where it
 /// is not the album's artist, as Apple Music does; other lists always name
-/// it, and the album too when they say so.
+/// it, and the album too when they say so. The artist's reading goes beside
+/// the artist.
 fn subtitle(track: &TrackMeta, style: ListStyle) -> Option<String> {
+    let artist = || with_reading(&track.artist, track.artist_reading.as_deref());
     if style.numbered && !style.show_album {
         let same = track
             .album_artist
             .as_deref()
             .is_some_and(|a| a.trim().eq_ignore_ascii_case(track.artist.trim()));
-        return (!same && !track.artist.is_empty()).then(|| track.artist.clone());
+        return (!same && !track.artist.is_empty()).then(artist);
     }
     Some(if style.show_album && !track.album.is_empty() {
-        format!("{} · {}", track.artist, track.album)
+        format!("{} · {}", artist(), track.album)
     } else {
-        track.artist.clone()
+        artist()
     })
 }
 
 /// A title and a line under it, at the sizes a track row uses.
 const TWO_LINES: f32 = 34.0;
+/// The same with the title's reading between them.
+const THREE_LINES: f32 = 50.0;
 
 /// One track row. `position`, when given, is the row's place in its list,
 /// counted from 1 and written before the cover, as a playlist numbers its
@@ -203,7 +208,8 @@ fn track_lines<'a>(track: &'a TrackMeta, style: ListStyle, playing: bool) -> Ele
         ellipsis(track.title.as_str())
             .size(14)
             .color(move |t| playing.then(|| theme::accent(t))),
-    ];
+    ]
+    .push(reading_line(track.title_reading.as_deref(), 11.0));
     if let Some(subtitle) = subtitle(track, style) {
         lines = lines.push(
             ellipsis(subtitle)
@@ -212,10 +218,16 @@ fn track_lines<'a>(track: &'a TrackMeta, style: ListStyle, playing: bool) -> Ele
         );
     }
     // Every row as tall as one with two lines, the title centred when it is
-    // alone: an album's rows stay even where only some name an artist.
+    // alone: an album's rows stay even where only some name an artist. A
+    // title with a reading takes a third.
+    let height = if track.title_reading.is_some() {
+        THREE_LINES
+    } else {
+        TWO_LINES
+    };
     container(lines.spacing(2).clip(true))
         .width(Fill)
-        .height(Length::Fixed(TWO_LINES))
+        .height(Length::Fixed(height))
         .align_y(Center)
         .clip(true)
         .into()
@@ -344,5 +356,31 @@ mod tests {
             subtitle(&track("The Quiet Engines"), songs).as_deref(),
             Some("The Quiet Engines · Low Tide Radio")
         );
+    }
+
+    #[test]
+    fn the_artists_reading_goes_beside_the_artist() {
+        let mut track = TrackMeta::from_item(&aoide_melete::Item {
+            id: "t1".into(),
+            name: "青い夜".into(),
+            album: Some("Low Tide Radio".into()),
+            album_artist: Some("空の音".into()),
+            artists: vec!["空の音".into()],
+            ..aoide_melete::Item::default()
+        });
+        track.artist_reading = Some("Sora no Oto".into());
+        let songs = ListStyle {
+            numbered: false,
+            show_album: true,
+        };
+        assert_eq!(
+            subtitle(&track, songs).as_deref(),
+            Some("空の音 · Sora no Oto · Low Tide Radio")
+        );
+        let album = ListStyle {
+            numbered: true,
+            show_album: false,
+        };
+        assert_eq!(subtitle(&track, album), None, "the album's own artist");
     }
 }

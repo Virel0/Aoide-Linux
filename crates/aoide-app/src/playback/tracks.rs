@@ -43,6 +43,10 @@ pub struct TrackMeta {
     /// where Discord finds the cover.
     pub mb_release_id: Option<String>,
     pub mb_release_group_id: Option<String>,
+    /// The title and the artist in Latin letters and in English, one line
+    /// each, for a name in another script; display only.
+    pub title_reading: Option<String>,
+    pub artist_reading: Option<String>,
 }
 
 impl TrackMeta {
@@ -77,6 +81,8 @@ impl TrackMeta {
             favourite: item.liked,
             mb_release_id: item.mb_release_id.clone(),
             mb_release_group_id: item.mb_release_group_id.clone(),
+            title_reading: item.readings.as_ref().and_then(|r| r.name.line()),
+            artist_reading: item.readings.as_ref().and_then(|r| r.artist.line()),
         }
     }
 

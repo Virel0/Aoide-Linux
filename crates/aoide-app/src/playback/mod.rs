@@ -562,6 +562,8 @@ mod tests {
                 favourite: false,
                 mb_release_id: None,
                 mb_release_group_id: None,
+                title_reading: None,
+                artist_reading: None,
             },
             track: PlayerTrack {
                 key: id.into(),

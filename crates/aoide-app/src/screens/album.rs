@@ -127,7 +127,12 @@ impl State {
             facts.push(format!("{} min", total_ms / 60_000));
         }
 
-        let mut info = column![text(self.title.as_str()).size(30).font(widgets::BOLD),].spacing(8);
+        let readings = self.album.as_ref().and_then(|a| a.readings.as_ref());
+        let title_reading = readings.and_then(|r| r.name.line());
+        let artist_reading = readings.and_then(|r| r.artist.line());
+        let mut info = column![text(self.title.as_str()).size(30).font(widgets::BOLD),]
+            .push(title_reading.map(|line| widgets::secondary(line).size(15)))
+            .spacing(8);
         if let Some((id, name)) = artist {
             let label = text(name.clone()).size(20).style(|t| text::Style {
                 color: Some(theme::accent(t)),
@@ -141,6 +146,7 @@ impl State {
                     .on_press(App::Open(Route::Artist { id, name }))
                     .into()
             });
+            info = info.push(artist_reading.map(|line| widgets::secondary(line).size(13)));
         }
         info = info.push(widgets::secondary(facts.join(" · ")).size(13));
         if let Some(finish) = &self.finish {

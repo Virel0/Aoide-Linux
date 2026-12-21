@@ -1,6 +1,6 @@
 //! Library views' shared pieces: tiles.
 
-use aoide_melete::Item;
+use aoide_melete::{Item, ItemKind};
 
 use crate::artwork::ArtKey;
 
@@ -13,6 +13,9 @@ pub struct Tile {
     pub art: Option<ArtKey>,
     /// Drawn round, as Apple Music shows artists.
     pub round: bool,
+    /// The title in Latin letters and in English, under it: only where
+    /// [`Tile::with_reading`] asks for it.
+    pub reading: Option<String>,
 }
 
 impl Tile {
@@ -30,6 +33,7 @@ impl Tile {
                 .artwork_source()
                 .map(|(id, tag)| ArtKey::sized(id, tag, crate::artwork::TILE)),
             round: false,
+            reading: None,
         }
     }
 
@@ -50,6 +54,7 @@ impl Tile {
                 .as_deref()
                 .map(|path| crate::posters::key_at(path, crate::artwork::TILE)),
             round: true,
+            reading: None,
         }
     }
 
@@ -69,7 +74,20 @@ impl Tile {
                 .has_cover
                 .then(|| ArtKey::sized(album_id, aoide_melete::COVER_TAG, crate::artwork::TILE)),
             round: false,
+            reading: None,
         })
+    }
+
+    /// The tile with the item's reading under its title, and an album's
+    /// artist's beside the artist, as search shows them.
+    pub fn with_reading(mut self, item: &Item) -> Self {
+        let readings = item.readings.as_ref();
+        self.reading = readings.and_then(|r| r.name.line());
+        if item.kind == ItemKind::Album {
+            let artist = readings.and_then(|r| r.artist.line());
+            self.subtitle = crate::widgets::with_reading(&self.subtitle, artist.as_deref());
+        }
+        self
     }
 }
 
@@ -87,7 +105,7 @@ pub fn albums_of_tracks(tracks: &[Item], limit: usize) -> Vec<Tile> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aoide_melete::{COVER_TAG, ItemKind};
+    use aoide_melete::{COVER_TAG, NameReading, TitleReadings};
 
     fn track(id: &str, album: Option<(&str, &str)>) -> Item {
         Item {
@@ -143,6 +161,32 @@ mod tests {
             album.art,
             Some(ArtKey::sized("2", COVER_TAG, crate::artwork::TILE))
         );
+    }
+
+    #[test]
+    fn a_tile_shows_readings_only_when_asked() {
+        let reading = |latin: &str| NameReading::new(Some(latin.into()), None);
+        let album = Item {
+            id: "2".into(),
+            name: "青い夜".into(),
+            kind: ItemKind::Album,
+            album_artist: Some("空の音".into()),
+            readings: Some(TitleReadings {
+                name: reading("Aoi Yoru"),
+                artist: reading("Sora no Oto"),
+                ..TitleReadings::default()
+            }),
+            ..Item::default()
+        };
+        assert_eq!(Tile::album(&album).reading, None);
+        let found = Tile::album(&album).with_reading(&album);
+        assert_eq!(found.reading.as_deref(), Some("Aoi Yoru"));
+        assert_eq!(found.subtitle, "空の音 · Sora no Oto");
+        let plain = Item {
+            readings: None,
+            ..album
+        };
+        assert_eq!(Tile::album(&plain).with_reading(&plain).subtitle, "空の音");
     }
 
     #[test]

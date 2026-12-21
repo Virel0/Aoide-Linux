@@ -13,6 +13,7 @@ mod avatar;
 mod credit;
 mod menu_strip;
 mod page;
+mod reading;
 mod tiles;
 mod tracks;
 
@@ -23,6 +24,7 @@ pub use menu_strip::menu_strip;
 pub use page::{
     PAGE, empty, failure, lifted, loading, page, page_with_header, plain_failure, title_bar,
 };
+pub use reading::{reading_line, with_reading};
 pub use tiles::{shelf, tile_grid};
 pub use tracks::{
     ListStyle, play_buttons, play_buttons_shuffling, play_buttons_with, position_label, track_list,
