@@ -84,14 +84,56 @@ pub struct MusicMix {
 }
 
 /// What `/api/v1/ai` says the server's AI offers.
+///
+/// From Melete 0.16, `features` says for each feature whether it answers now;
+/// an older Melete says only `enabled` (any of search by description, music by
+/// a sentence or mixes) and `sound_search`, which then stand for the music ones.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(from = "AiAnswer")]
 pub struct AiAbout {
-    /// Search by description and mixes from a mood.
+    /// Any of search by description, music by a sentence or mixes from a mood.
     pub enabled: bool,
-    /// Finding songs by how they sound, apart from `enabled`: Melete's own
-    /// AI, from 0.15.0. False from an older Melete, which doesn't say.
-    #[serde(default)]
+    /// Finding songs by how they sound: Melete's own AI, from 0.15.0. False
+    /// from an older Melete, which doesn't say.
     pub sound_search: bool,
+    /// Music by a sentence (`/api/v1/ai/music/search`): Search by description.
+    pub music_search: bool,
+    /// Mixes from a mood (`/api/v1/ai/music/mix`).
+    pub mixes: bool,
+}
+
+/// `/api/v1/ai` as Melete sends it.
+#[derive(Deserialize)]
+struct AiAnswer {
+    enabled: bool,
+    #[serde(default)]
+    sound_search: bool,
+    #[serde(default)]
+    features: Option<std::collections::HashMap<String, AiFeature>>,
+}
+
+/// One of `features`, the part read.
+#[derive(Deserialize)]
+struct AiFeature {
+    available: bool,
+}
+
+impl From<AiAnswer> for AiAbout {
+    fn from(answer: AiAnswer) -> Self {
+        let said = |key: &str| {
+            answer
+                .features
+                .as_ref()
+                .and_then(|f| f.get(key))
+                .map(|f| f.available)
+        };
+        Self {
+            enabled: answer.enabled,
+            sound_search: said("sound_search").unwrap_or(answer.sound_search),
+            music_search: said("music_search").unwrap_or(answer.enabled),
+            mixes: said("mixes").unwrap_or(answer.enabled),
+        }
+    }
 }
 
 #[derive(Deserialize)]

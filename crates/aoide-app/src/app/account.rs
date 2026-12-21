@@ -79,8 +79,10 @@ pub(crate) struct Signed {
     pub info: Option<crate::info::Sheet>,
     /// Listening together with other devices.
     pub together: crate::together::Together,
-    /// Whether Search by description and Mixes are offered: the server's AI.
+    /// Whether Search by description is offered: the server's music search.
     pub ai: crate::smart::Ai,
+    /// Whether Mixes are offered: the server's mixes from a mood.
+    pub mixes_ai: crate::smart::Ai,
     /// Whether the server finds songs by how they sound (Melete's own AI),
     /// which Search by description also asks for.
     pub sound_search: bool,
@@ -133,6 +135,7 @@ impl Signed {
             info: None,
             together: Default::default(),
             ai: Default::default(),
+            mixes_ai: Default::default(),
             sound_search: false,
             avatar: None,
             web_collections: Vec::new(),

@@ -43,10 +43,20 @@ impl Ai {
     }
 }
 
+/// Which AI feature an answer was for, so what it says of the AI is kept for
+/// that feature alone: Melete can have music search off with mixes on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asked {
+    /// Search by description.
+    Search,
+    /// Mixes from a mood.
+    Mixes,
+}
+
 #[derive(Debug, Clone)]
 pub enum Message {
     /// What the server said of its AI, at sign-in or in an answer.
-    Learnt(Ai),
+    Learnt(Asked, Ai),
     /// What the server said of its AI at sign-in: whether it's on, and
     /// whether it finds songs by how they sound.
     Said(aoide_melete::AiAbout),
@@ -73,6 +83,7 @@ pub fn ask(client: MeleteClient) -> Task<AppMessage> {
 /// token signs out, and a server without the AI or with it off is
 /// remembered for the session before the page hears of it.
 pub fn deliver<T>(
+    asked: Asked,
     result: Result<T, Failure>,
     page: impl FnOnce(Result<T, crate::failure::Failure>) -> AppMessage,
 ) -> Task<AppMessage> {
@@ -85,7 +96,7 @@ pub fn deliver<T>(
     }
     let learnt = failure
         .availability()
-        .map(|ai| Task::done(AppMessage::Smart(Message::Learnt(ai))));
+        .map(|ai| Task::done(AppMessage::Smart(Message::Learnt(asked, ai))));
     let shown = Task::done(page(Err(failure.into())));
     Task::batch(learnt.into_iter().chain([shown]))
 }
@@ -93,17 +104,23 @@ pub fn deliver<T>(
 impl App {
     pub(crate) fn smart_message(&mut self, message: Message) -> Task<AppMessage> {
         match message {
-            Message::Learnt(ai) => {
+            Message::Learnt(asked, ai) => {
                 if let Some(signed) = self.session.as_mut() {
-                    signed.ai = ai;
+                    match asked {
+                        Asked::Search => signed.ai = ai,
+                        Asked::Mixes => signed.mixes_ai = ai,
+                    }
                 }
                 Task::none()
             }
             Message::Said(about) => {
                 if let Some(signed) = self.session.as_mut() {
                     signed.sound_search = about.sound_search;
-                    if !about.enabled {
+                    if !about.music_search {
                         signed.ai = Ai::Off;
+                    }
+                    if !about.mixes {
+                        signed.mixes_ai = Ai::Off;
                     }
                 }
                 Task::none()
@@ -141,7 +158,7 @@ impl App {
         )
         .then(move |result| {
             let asked = asked.clone();
-            deliver(result, move |result| {
+            deliver(Asked::Search, result, move |result| {
                 AppMessage::Page(
                     page,
                     PageMsg::Search(search::Message::Described(asked, result)),

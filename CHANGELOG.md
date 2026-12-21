@@ -29,6 +29,10 @@ state of every feature in more detail.
   42%", "In your library"), never where the music comes from or how, and
   leaves out Melete's own messages about it. A request that failed says
   "Couldn't be found".
+- Search by description and Mixes are each offered only when Melete says that
+  one works now (Melete 0.16 says so feature by feature), instead of whenever
+  any of its AI is on; one turned off no longer hides the other. With an older
+  Melete nothing changes.
 
 ### Fixed
 - Away from home, a tunnel that misses one check (a signal or a Wi-Fi

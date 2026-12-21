@@ -212,6 +212,8 @@ async fn search_by_sound_is_said_apart_from_ai_and_is_off_when_a_melete_doesnt_s
             AiAbout {
                 enabled: false,
                 sound_search: true,
+                music_search: false,
+                mixes: false,
             },
         ),
         (
@@ -219,12 +221,39 @@ async fn search_by_sound_is_said_apart_from_ai_and_is_off_when_a_melete_doesnt_s
             AiAbout {
                 enabled: true,
                 sound_search: false,
+                music_search: true,
+                mixes: true,
             },
         ),
     ] {
         let server = answering("/api/v1/ai", 200, body).await;
         assert_eq!(signed_in(&server.uri()).ai_about().await, Ok(expected));
     }
+}
+
+#[tokio::test]
+async fn melete_016s_features_say_each_music_feature_apart() {
+    let feature = |on: bool| json!({"available": on, "engine": if on { json!("local") } else { json!(null) }, "device": false});
+    let body = json!({
+        "enabled": true,
+        "sound_search": false,
+        "features": {
+            "search": feature(true),
+            "music_search": feature(false),
+            "mixes": feature(true),
+            "sound_search": feature(true),
+            "picks": feature(false),
+        },
+    });
+    let server = answering("/api/v1/ai", 200, body).await;
+    let about = signed_in(&server.uri()).ai_about().await.unwrap();
+    assert!(about.enabled, "films by description are on");
+    assert!(!about.music_search, "but music by a sentence isn't");
+    assert!(about.mixes);
+    assert!(
+        about.sound_search,
+        "features says it, whatever the older field says"
+    );
 }
 
 #[tokio::test]
