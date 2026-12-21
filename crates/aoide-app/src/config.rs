@@ -62,8 +62,9 @@ pub struct Settings {
     pub lyric_offset_ms: i32,
     /// Infinity adds whole albums chosen by taste instead of single songs.
     pub infinity_albums: bool,
-    /// Queueing songs by hand turns repeat on, so they play again. On by
-    /// default, as on the phone.
+    /// Repeat automatically: playing an album, a playlist or another list,
+    /// or queueing songs by hand, turns repeat on, so they play again. On by
+    /// default, as on the phone. Saved under its first name, Repeat my queue.
     pub repeat_my_queue: bool,
 }
 
@@ -71,11 +72,14 @@ impl Settings {
     /// The slider's range on the phone: a second and a half either way.
     pub const LYRIC_OFFSET_RANGE_MS: i32 = 1_500;
 
+    /// What the player is told. Repeat automatically stands aside while
+    /// Infinity is on: Infinity only adds songs while repeat is off, and
+    /// turning repeat on would quietly stop it.
     pub fn player(&self) -> aoide_audio::PlayerSettings {
         aoide_audio::PlayerSettings {
             crossfade: self.crossfade,
             album_lock: self.keep_albums_whole,
-            repeat_queued_songs: self.repeat_my_queue,
+            repeat_queued_songs: self.repeat_my_queue && !self.infinity,
         }
     }
 
@@ -290,6 +294,17 @@ mod tests {
         assert!(settings.skip_silence);
         assert!(settings.level_volume);
         assert_eq!(settings.lyric_offset_ms, 0);
+    }
+
+    #[test]
+    fn repeat_automatically_stands_aside_while_infinity_is_on() {
+        let mut settings = Settings::default();
+        assert!(settings.player().repeat_queued_songs);
+        settings.infinity = true;
+        assert!(!settings.player().repeat_queued_songs);
+        settings.infinity = false;
+        settings.repeat_my_queue = false;
+        assert!(!settings.player().repeat_queued_songs);
     }
 
     #[test]
