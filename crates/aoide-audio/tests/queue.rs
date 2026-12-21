@@ -597,14 +597,67 @@ fn queueing_a_song_with_nothing_queued_turns_repeat_all_on_only_when_asked() {
 
     let mut asked = PlayQueue::new();
     asked.repeats_queued_songs = true;
-    asked.load(tracks(&["a", "b", "c"]), 0, false);
+    asked.start(tracks(&["a"]), 0, false);
     assert_eq!(
         asked.repeat_mode,
         RepeatMode::Off,
-        "playing an album isn't queueing"
+        "one song started alone isn't a queue"
     );
     asked.append(tracks(&["x"]));
     assert_eq!(asked.repeat_mode, RepeatMode::All);
+}
+
+#[test]
+fn an_album_or_playlist_starting_turns_repeat_all_on_only_when_asked() {
+    let mut queue = PlayQueue::new();
+    queue.start(tracks(&["a", "b", "c"]), 0, false);
+    assert_eq!(queue.repeat_mode, RepeatMode::Off, "off unless chosen");
+
+    let mut asked = PlayQueue::new();
+    asked.repeats_queued_songs = true;
+    asked.start(tracks(&["a", "b", "c"]), 1, false);
+    assert_eq!(
+        asked.repeat_mode,
+        RepeatMode::All,
+        "a song picked in an album plays the album"
+    );
+    let mut shuffled = PlayQueue::new();
+    shuffled.repeats_queued_songs = true;
+    shuffled.start(tracks(&["a", "b"]), 0, true);
+    assert_eq!(shuffled.repeat_mode, RepeatMode::All);
+}
+
+#[test]
+fn repeat_turned_off_during_an_album_stays_off_until_the_next_one() {
+    let mut queue = PlayQueue::new();
+    queue.repeats_queued_songs = true;
+    queue.start(tracks(&["a", "b"]), 0, false);
+    queue.repeat_mode = RepeatMode::Off;
+    queue.advance_automatically();
+    assert_eq!(queue.repeat_mode, RepeatMode::Off);
+    assert_eq!(
+        queue.advance_automatically(),
+        AdvanceOutcome::Ended,
+        "the album ends as asked"
+    );
+
+    queue.start(tracks(&["c", "d"]), 0, false);
+    assert_eq!(queue.repeat_mode, RepeatMode::All);
+    queue.repeat_mode = RepeatMode::One;
+    queue.start(tracks(&["e", "f"]), 0, false);
+    assert_eq!(
+        queue.repeat_mode,
+        RepeatMode::One,
+        "repeat-one is left as it is"
+    );
+}
+
+#[test]
+fn a_queue_put_back_as_it_was_leaves_repeat_alone() {
+    let mut queue = PlayQueue::new();
+    queue.repeats_queued_songs = true;
+    queue.load(tracks(&["a", "b", "c"]), 1, false);
+    assert_eq!(queue.repeat_mode, RepeatMode::Off);
 }
 
 #[test]

@@ -13,9 +13,12 @@ state of every feature in more detail.
   in song lists and playlists, album and artist pages, search, Now Playing
   and the full-screen player. Melete works both out (its Title readings and
   Title translation settings); a server without them changes nothing.
-- Repeat my queue, in Settings → Playback, on by default: lining songs up
-  with Play next or Play last turns Repeat on, so the songs you queued play
-  again. Turn Repeat off and it stays off until your next queue.
+- Repeat automatically, in Settings → Playback, on by default: playing an
+  album, a playlist, an artist's songs or a mix, or lining songs up with
+  Play next or Play last, turns Repeat on, so what you chose plays again.
+  Turn Repeat off and it stays off until the next one. A single song started
+  alone and repeat-one are left alone, and it stands aside while Infinity is
+  on, which only adds songs while Repeat is off.
 - Sounds like, in Search: Search by description also finds songs by how they
   sound, through Melete's own AI, with nothing sent outside your server.
   Offered when Melete has it (0.15.0 and later, with its local AI and search
