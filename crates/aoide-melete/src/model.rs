@@ -3,6 +3,7 @@ use std::time::Duration;
 use serde::{Deserialize, Deserializer};
 
 use crate::PosterCredit;
+use crate::readings::{TitleReadings, WireReadings};
 
 /// The kinds of item a music client meets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -93,6 +94,9 @@ pub struct Item {
     /// Who made an artist's portrait and under what licence, to show with
     /// it; `None` for a picture of the artist's own, found beside their albums.
     pub portrait_credit: Option<PosterCredit>,
+    /// Its names in Latin letters and in English, for a name in another
+    /// script; `None` when the server gave none.
+    pub readings: Option<TitleReadings>,
 }
 
 /// The name a cover is cached under: Melete gives covers no version, and says
@@ -173,6 +177,8 @@ pub(crate) struct WireTrack {
     pub liked: bool,
     #[serde(default, deserialize_with = "nullable")]
     pub artists: Vec<WireArtistRef>,
+    #[serde(flatten)]
+    pub readings: WireReadings,
 }
 
 /// An artist credit on a track: `{"id", "name"}`.
@@ -208,6 +214,8 @@ pub(crate) struct WireAlbum {
     pub primary_type: Option<String>,
     #[serde(default, deserialize_with = "nullable")]
     pub secondary_types: Vec<String>,
+    #[serde(flatten)]
+    pub readings: WireReadings,
 }
 
 /// `MusicGenre`.
@@ -263,6 +271,7 @@ impl From<WireTrack> for Item {
             secondary_types: Vec::new(),
             portrait: None,
             portrait_credit: None,
+            readings: track.readings.readings(),
         }
     }
 }
@@ -297,6 +306,7 @@ impl From<WireAlbum> for Item {
             compilation: album.compilation,
             primary_type: album.primary_type,
             secondary_types: album.secondary_types,
+            readings: album.readings.readings(),
             ..Self::default()
         }
     }

@@ -127,10 +127,20 @@ impl State {
                 if term != self.searched {
                     return Task::none();
                 }
-                self.results = Some(Load::from(result.map(|found| Results {
-                    songs: found.songs.iter().map(TrackMeta::from_item).collect(),
-                    albums: found.albums.iter().map(Tile::album).collect(),
-                    artists: found.artists.iter().map(Tile::artist).collect(),
+                self.results = Some(Load::from(result.map(|found| {
+                    Results {
+                        songs: found.songs.iter().map(TrackMeta::from_item).collect(),
+                        albums: found
+                            .albums
+                            .iter()
+                            .map(|a| Tile::album(a).with_reading(a))
+                            .collect(),
+                        artists: found
+                            .artists
+                            .iter()
+                            .map(|a| Tile::artist(a).with_reading(a))
+                            .collect(),
+                    }
                 })));
                 Task::none()
             }

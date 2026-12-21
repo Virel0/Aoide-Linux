@@ -28,18 +28,12 @@ pub fn card<'a>(
     current: Option<&'a TrackMeta>,
     controls: bool,
 ) -> Element<'a, Message> {
-    let words = column![
-        text(title(current))
-            .size(22)
-            .font(widgets::BOLD)
-            .width(Fill)
-            .align_x(Center),
-        widgets::secondary(byline(current))
-            .size(15)
-            .width(Fill)
-            .align_x(Center),
-    ]
-    .spacing(4);
+    let centred = |words: iced::widget::Text<'a>| words.width(Fill).align_x(Center);
+    let words = column![centred(text(title(current)).size(22).font(widgets::BOLD))]
+        .push(reading(current.and_then(|m| m.title_reading.as_deref()), 14.0).map(centred))
+        .push(centred(widgets::secondary(byline(current)).size(15)))
+        .push(reading(current.and_then(|m| m.artist_reading.as_deref()), 13.0).map(centred))
+        .spacing(4);
     let body = column![
         cover(app, current, COVER),
         words,
@@ -62,15 +56,21 @@ pub fn wide<'a>(
     current: Option<&'a TrackMeta>,
     controls: bool,
 ) -> Element<'a, Message> {
-    let words = column![
-        text(title(current)).size(46).font(widgets::BOLD),
-        widgets::secondary(byline(current)).size(24),
-        space().height(20),
-        container(scrubber(app, signed, current)).max_width(620.0),
-        transport(&app.playback, controls),
-    ]
-    .spacing(8)
-    .width(Fill);
+    let words = column![text(title(current)).size(46).font(widgets::BOLD)]
+        .push(reading(
+            current.and_then(|m| m.title_reading.as_deref()),
+            22.0,
+        ))
+        .push(widgets::secondary(byline(current)).size(24))
+        .push(reading(
+            current.and_then(|m| m.artist_reading.as_deref()),
+            18.0,
+        ))
+        .push(space().height(20))
+        .push(container(scrubber(app, signed, current)).max_width(620.0))
+        .push(transport(&app.playback, controls))
+        .spacing(8)
+        .width(Fill);
     container(
         row![cover(app, current, WIDE_COVER), words]
             .spacing(56)
@@ -85,6 +85,12 @@ pub fn wide<'a>(
 
 fn title(current: Option<&TrackMeta>) -> &str {
     current.map_or("Not playing", |m| m.title.as_str())
+}
+
+/// A name's reading under it, quieter and smaller, for a name in another
+/// script.
+fn reading(line: Option<&str>, size: f32) -> Option<iced::widget::Text<'_>> {
+    line.map(|line| widgets::secondary(line).size(size))
 }
 
 /// The artist, and the album after them when there is one.

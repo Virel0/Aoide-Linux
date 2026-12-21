@@ -23,6 +23,8 @@ fn track(id: &str, genre: &str, year: i32, favourite: bool) -> TrackMeta {
         favourite,
         mb_release_id: None,
         mb_release_group_id: None,
+        title_reading: None,
+        artist_reading: None,
     }
 }
 

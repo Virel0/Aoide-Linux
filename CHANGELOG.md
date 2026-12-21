@@ -8,6 +8,11 @@ state of every feature in more detail.
 ## [Unreleased]
 
 ### Added
+- Japanese song titles, artists and albums show how they're said in Latin
+  letters, and what they mean in English, in a quieter line under the name:
+  in song lists and playlists, album and artist pages, search, Now Playing
+  and the full-screen player. Melete works both out (its Title readings and
+  Title translation settings); a server without them changes nothing.
 - Repeat automatically, in Settings → Playback, on by default: playing an
   album, a playlist, an artist's songs or a mix, or lining songs up with
   Play next or Play last, turns Repeat on, so what you chose plays again.
