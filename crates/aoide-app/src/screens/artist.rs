@@ -29,6 +29,9 @@ const PORTRAIT: f32 = 160.0;
 pub struct State {
     id: String,
     name: String,
+    /// Their name in Latin letters and in English, once the page has loaded,
+    /// for a name in another script.
+    reading: Option<String>,
     /// Their portrait, once the page has loaded, if they have one.
     portrait: Option<ArtKey>,
     /// Who made the portrait, for a picture from Wikimedia Commons.
@@ -68,6 +71,7 @@ pub fn open(ctx: &Ctx<'_>, id: &str, name: &str) -> (State, Task<App>) {
         State {
             id: id.clone(),
             name: name.to_owned(),
+            reading: None,
             portrait: None,
             credit: None,
             albums: Load::Loading,
@@ -89,6 +93,7 @@ impl State {
                         .as_deref()
                         .map(|path| crate::posters::key_at(path, crate::artwork::TILE));
                     self.credit = artist.portrait_credit;
+                    self.reading = artist.readings.and_then(|r| r.name.line());
                     albums
                 });
                 let ids: Vec<String> = result
@@ -217,8 +222,15 @@ impl State {
     }
 
     pub fn view<'a>(&'a self, view: &View<'a>) -> Element<'a, App> {
+        let title = column![widgets::title_bar(&self.name, view.can_go_back)]
+            .push(
+                self.reading
+                    .as_deref()
+                    .map(|line| widgets::secondary(line).size(15)),
+            )
+            .spacing(4);
         let header = column![
-            widgets::title_bar(&self.name, view.can_go_back),
+            title,
             self.portrait(view),
             crate::radio::start_button(crate::radio::Station::new(
                 crate::radio::MixSeed::Artist(self.id.clone()),

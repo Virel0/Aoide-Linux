@@ -45,15 +45,16 @@ fn tile_menu(tile: &Tile, route: &Route) -> Option<Message> {
 
 /// A tile's title and subtitle, with its `…` beside them.
 fn tile_caption<'a>(tile: &'a Tile, menu: Option<Message>) -> Element<'a, Message> {
-    let words = column![
-        ellipsis(tile.title.as_str()).size(14).font(SEMIBOLD),
-        ellipsis(tile.subtitle.as_str())
-            .size(13)
-            .color(|t| Some(theme::secondary(t))),
-    ]
-    .spacing(2)
-    .width(Fill)
-    .clip(true);
+    let words = column![ellipsis(tile.title.as_str()).size(14).font(SEMIBOLD)]
+        .push(super::reading_line(tile.reading.as_deref(), 12.0))
+        .push(
+            ellipsis(tile.subtitle.as_str())
+                .size(13)
+                .color(|t| Some(theme::secondary(t))),
+        )
+        .spacing(2)
+        .width(Fill)
+        .clip(true);
     match menu {
         Some(menu) => row![
             words,

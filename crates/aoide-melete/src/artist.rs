@@ -20,6 +20,8 @@ pub(crate) struct WireArtist {
     pub portrait: Option<String>,
     #[serde(default)]
     pub portrait_credit: Option<PosterCredit>,
+    #[serde(flatten)]
+    pub readings: crate::readings::WireReadings,
 }
 
 impl From<WireArtist> for Item {
@@ -31,6 +33,7 @@ impl From<WireArtist> for Item {
             child_count: Some(artist.albums),
             portrait: artist.portrait,
             portrait_credit: artist.portrait_credit,
+            readings: artist.readings.readings(),
             ..Self::default()
         }
     }

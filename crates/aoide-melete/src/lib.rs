@@ -80,6 +80,7 @@ mod model;
 mod motion;
 mod password;
 mod profile;
+mod readings;
 mod request_imports;
 mod requests;
 mod route;
@@ -104,6 +105,7 @@ pub use model::{COVER_TAG, Item, ItemKind, NameId, Page};
 pub use motion::MOTION_COVER_MAX_BYTES;
 pub use password::{NewPassword, PASSWORD_MAX_CHARS, PASSWORD_MIN_CHARS, User};
 pub use profile::{AVATAR_MAX_BYTES, Me, PictureType};
+pub use readings::{NameReading, TitleReadings};
 pub use request_imports::{
     PlaylistImport, PlaylistImportSummary, PlaylistImportTrack, playlist_csv,
 };
