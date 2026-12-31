@@ -302,7 +302,7 @@ fn load_stats(period: ReplayPeriod, ctx: &Ctx<'_>) -> Task<App> {
         async move {
             let now = aoide_store::now_millis();
             let from = (period != ReplayPeriod::AllTime)
-                .then(|| period.start(now, Calendar::Local) / 1000);
+                .then_some(period.start(now, Calendar::Local) / 1000);
             let now = now / 1000;
             let (offset_minutes, changes) =
                 aoide_store::clock_changes(from.unwrap_or(now - TEN_YEARS), now);
