@@ -1,11 +1,13 @@
 //! The Requests page as drawn: each request and where it stands, then the
 //! playlists asked for, each with its songs when opened.
 
-use aoide_melete::{MusicRequest, PlaylistImport, PlaylistImportSummary, RequestState};
+use aoide_melete::{LookedUp, MusicRequest, PlaylistImport, PlaylistImportSummary, RequestState};
 use iced::widget::{Column, button, column, container, row, text};
 use iced::{Center, Element, Fill};
 
-use super::words::{detail, import_tally, kind_word, standing, track_standing};
+use super::words::{
+    detail, import_tally, kind_word, looked_up_standing, standing, track_standing, waits,
+};
 use super::{Message, State};
 use crate::app::Message as App;
 use crate::screens::{Load, PageMsg, View};
@@ -43,10 +45,18 @@ impl State {
         if let Some(problem) = &self.problem {
             body = body.push(widgets::secondary(problem.as_str()).size(13));
         }
+        if !self.looked_up.is_empty() {
+            body = body.push(
+                column(self.looked_up.iter().map(|wish| looked_up_row(wish, key))).spacing(10),
+            );
+        }
         let now = aoide_store::now_millis() / 1000;
         body = body.push(match &self.requests {
             Load::Loading => widgets::loading(),
             Load::Failed(error) => view.failure(error),
+            Load::Ready(requests) if requests.is_empty() && !self.looked_up.is_empty() => {
+                column![].into()
+            }
             Load::Ready(requests) if requests.is_empty() => widgets::empty(
                 "Nothing asked for yet. Search for an artist, album or song that isn't in your library, then ask for it.",
             ),
@@ -84,6 +94,9 @@ impl State {
         ]
         .spacing(2)
         .width(Fill);
+        if let Some(why) = waits(request) {
+            about = about.push(widgets::secondary(why).size(12));
+        }
         if let Some(detail) = detail(request, now) {
             about = about.push(widgets::secondary(detail).size(11));
         }
@@ -162,6 +175,34 @@ impl State {
         }
         block.into()
     }
+}
+
+/// Something still being looked up, or given up, and Take back.
+fn looked_up_row(wish: &LookedUp, key: u64) -> Element<'_, App> {
+    let mut what = vec![kind_word(wish.kind).to_owned()];
+    what.extend(wish.artist.clone());
+    row![
+        column![
+            text(wish.title.as_str()).size(14).font(widgets::SEMIBOLD),
+            widgets::secondary(what.join(" \u{b7} ")).size(12),
+            text(looked_up_standing(wish))
+                .size(12)
+                .style(|t| text::Style {
+                    color: Some(theme::accent(t)),
+                }),
+        ]
+        .spacing(2)
+        .width(Fill),
+        small_button(
+            "Take back",
+            Some(App::Page(
+                key,
+                PageMsg::Requests(Message::TakeBack(wish.id)),
+            )),
+        ),
+    ]
+    .align_y(Center)
+    .into()
 }
 
 /// An import's songs, each with what became of it.

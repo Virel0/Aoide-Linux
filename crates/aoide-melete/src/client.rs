@@ -349,7 +349,7 @@ impl MeleteClient {
 }
 
 /// A 2xx answer's JSON, or [`Error::Decoding`] naming the path.
-fn decode<T: DeserializeOwned>(segments: &[&str], bytes: &[u8]) -> Result<T> {
+pub(crate) fn decode<T: DeserializeOwned>(segments: &[&str], bytes: &[u8]) -> Result<T> {
     serde_json::from_slice(bytes).map_err(|e| Error::Decoding {
         path: segments.join("/"),
         message: e.to_string(),

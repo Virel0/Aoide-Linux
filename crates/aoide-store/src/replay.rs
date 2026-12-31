@@ -49,15 +49,21 @@ impl ReplayPeriod {
                 Calendar::Local => resolve_local(midnight).map_or(0, |at| at.timestamp_millis()),
             }
         };
+        first(self.first_day(now, calendar))
+    }
+
+    /// The day the period opens on, on the wall clock of `calendar`; `None` for all
+    /// time.
+    pub fn first_day(self, now: Millis, calendar: Calendar) -> Option<NaiveDate> {
+        let now = DateTime::<Utc>::from_timestamp_millis(now)?;
         let today = match calendar {
-            Calendar::Utc => DateTime::<Utc>::from_timestamp_millis(now).map(|at| at.date_naive()),
-            Calendar::Local => DateTime::<Utc>::from_timestamp_millis(now)
-                .map(|at| at.with_timezone(&chrono::Local).date_naive()),
+            Calendar::Utc => now.date_naive(),
+            Calendar::Local => now.with_timezone(&chrono::Local).date_naive(),
         };
         match self {
-            Self::AllTime => 0,
-            Self::Month => first(today.and_then(|d| d.with_day(1))),
-            Self::Year => first(today.and_then(|d| NaiveDate::from_ymd_opt(d.year(), 1, 1))),
+            Self::AllTime => None,
+            Self::Month => today.with_day(1),
+            Self::Year => NaiveDate::from_ymd_opt(today.year(), 1, 1),
         }
     }
 }

@@ -91,6 +91,7 @@ impl ForYouSong {
             mb_artist_id: self.mb_artist_ids.first().cloned(),
             mb_release_group_id: None,
             mb_recording_id: Some(self.mb_recording_id.clone()),
+            deezer_id: None,
             title: self.title.clone(),
             year: None,
             artist: Some(self.artist.clone()),

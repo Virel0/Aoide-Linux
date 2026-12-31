@@ -173,12 +173,12 @@ impl App {
                 self.code_step = None;
                 Task::none()
             }
-            login::Action::StartQuickConnect(server) => {
+            login::Action::StartQuickConnect { server, username } => {
                 self.phase = session::transition(self.phase, Event::Submitted).0;
                 self.quick_attempts += 1;
                 let attempt = self.quick_attempts;
                 Task::perform(
-                    session::start_quick_connect(server, device(&self.config)),
+                    session::start_quick_connect(server, username, device(&self.config)),
                     move |result| Message::QuickStarted(attempt, result),
                 )
             }

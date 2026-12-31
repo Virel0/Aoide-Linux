@@ -165,6 +165,7 @@ fn request() -> MusicRequest {
         artist: Some("Northern Static".into()),
         state: RequestState::Requested,
         reason: None,
+        waits_because: None,
         created_at: 1_790_000_000,
         decided_at: None,
         decided_by: None,

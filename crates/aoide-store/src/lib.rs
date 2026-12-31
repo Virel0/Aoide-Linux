@@ -16,6 +16,7 @@
 mod account;
 mod activity;
 mod built_in;
+mod clock;
 mod covers;
 mod error;
 mod field_stamps;
@@ -49,6 +50,7 @@ mod tests;
 pub use account::AccountClaim;
 pub use activity::Activity;
 pub use built_in::BuiltInPlaylist;
+pub use clock::clock_changes;
 pub use covers::{
     BlobDirectory, CoverError, MAX_IMAGE_BYTES, PlaylistCover, is_image_hash, sniff_image_mime,
 };

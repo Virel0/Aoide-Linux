@@ -1,8 +1,8 @@
 //! Asking for music against a local mock server. Nothing here leaves 127.0.0.1.
 
 use aoide_melete::{
-    CoverSize, Credentials, Device, Error, MeleteClient, PosterCredit, RequestKind, RequestState,
-    ServerAddress,
+    Asked, CoverSize, Credentials, Device, Error, LookUpState, MeleteClient, PosterCredit,
+    RequestKind, RequestState, ServerAddress,
 };
 use serde_json::{Value, json};
 use wiremock::matchers::{body_json, method, path, query_param};
@@ -366,5 +366,110 @@ async fn an_older_server_refuses_make_playlist_and_its_summaries_still_read() {
     assert_eq!(
         (list[0].in_library, list[0].playlist_id.as_deref()),
         (0, None)
+    );
+}
+
+fn quick(id: i64, kind: &str) -> Value {
+    json!({
+        "kind": kind, "tmdb_id": null, "mb_artist_id": null, "mb_release_group_id": null,
+        "mb_recording_id": null, "title": "Low Tide", "year": null,
+        "artist": "The Quiet Engines", "detail": null, "in_library": false, "wanted": false,
+        "requested": null, "poster": null, "deezer_id": id,
+    })
+}
+
+#[tokio::test]
+async fn the_quicker_searchs_results_are_asked_for_by_its_id_alone_and_may_be_looked_up_first() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/requests/search/music"))
+        .and(query_param("kind", "album"))
+        .and(query_param("q", "low tied"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "source": "Deezer", "musicbrainz": true,
+            "results": [quick(71, "song"), quick(72, "album")],
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/requests"))
+        .and(body_json(json!({"kind": "song", "deezer_id": 71})))
+        .respond_with(ResponseTemplate::new(201).set_body_json(request("requested", Value::Null)))
+        .mount(&server)
+        .await;
+    let wish = |state: &str, why: Value| {
+        json!({
+            "id": 3, "state": state, "kind": "album", "deezer_id": 72, "title": "Low Tide",
+            "artist": "The Quiet Engines", "asked_at": 1, "tries": 1, "next_at": null, "why": why,
+        })
+    };
+    Mock::given(method("POST"))
+        .and(path("/api/v1/requests"))
+        .and(body_json(json!({"kind": "album", "deezer_id": 72})))
+        .respond_with(ResponseTemplate::new(202).set_body_json(wish("looking_up", Value::Null)))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/requests/looking-up"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!([wish("given_up", json!("nothing answered"))])),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/api/v1/requests/looking-up/3"))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = signed_in(&server);
+    let found = client
+        .music_search(RequestKind::Album, "low tied ")
+        .await
+        .unwrap();
+    assert!(found.can_look_further);
+    match client.ask(&found.results[0]).await.unwrap() {
+        Asked::Request(request) => assert_eq!(request.id, 9),
+        other => panic!("{other:?}"),
+    }
+    match client.ask(&found.results[1]).await.unwrap() {
+        Asked::LookingUp(wish) => assert_eq!((wish.id, wish.state), (3, LookUpState::LookingUp)),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(client.ask_for(&found.results[0]).await.unwrap().id, 9);
+    let waiting = client.looked_up().await.unwrap();
+    assert_eq!(waiting[0].state, LookUpState::GivenUp);
+    client.take_back_looked_up(3).await.unwrap();
+}
+
+#[tokio::test]
+async fn an_older_server_is_searched_as_before_and_has_nothing_being_looked_up() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/requests/search"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([album(false, None)])))
+        .mount(&server)
+        .await;
+    let client = signed_in(&server);
+    let found = client
+        .music_search(RequestKind::Album, "low tide")
+        .await
+        .unwrap();
+    assert_eq!(found.results.len(), 1);
+    assert!(!found.can_look_further);
+    assert!(client.looked_up().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_request_carries_why_it_waits() {
+    let mut waiting = request("requested", Value::Null);
+    let older: aoide_melete::MusicRequest = serde_json::from_value(waiting.clone()).unwrap();
+    assert_eq!(older.waits_because, None);
+    waiting["waits_because"] = json!("there's more than one music library; choose one");
+    let waiting: aoide_melete::MusicRequest = serde_json::from_value(waiting).unwrap();
+    assert_eq!(
+        waiting.waits_because.as_deref(),
+        Some("there's more than one music library; choose one")
     );
 }

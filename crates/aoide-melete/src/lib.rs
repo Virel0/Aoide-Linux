@@ -29,7 +29,10 @@
 //!   [`MeleteClient::set_album_liked`].
 //! - **Listening together:** [`MeleteClient::start_listening`],
 //!   [`MeleteClient::join_listening`] and the rest of [`ListenSession`]'s calls.
-//! - **Requests:** [`MeleteClient::request_search`], [`MeleteClient::ask_for`],
+//! - **Listening in figures:** [`MeleteClient::listening_stats`].
+//! - **Requests:** [`MeleteClient::music_search`], [`MeleteClient::ask`],
+//!   [`MeleteClient::looked_up`] for what's still being looked up, and
+//!   [`MeleteClient::request_search`], [`MeleteClient::ask_for`],
 //!   [`MeleteClient::music_requests`] and [`MeleteClient::withdraw_request`];
 //!   [`MeleteClient::poster_url`] for a result's picture.
 //! - **Get Info:** [`MeleteClient::item_details`].
@@ -73,6 +76,7 @@ mod for_you;
 mod gallery;
 mod library;
 mod listen;
+mod looked_up;
 mod lyrics;
 mod maintenance;
 mod media;
@@ -84,6 +88,7 @@ mod readings;
 mod request_imports;
 mod requests;
 mod route;
+mod stats;
 mod tunnel;
 mod two_factor;
 
@@ -99,6 +104,7 @@ pub use for_you::{Because, BecauseKind, ForYou, ForYouItem, ForYouSong, ForYouSt
 pub use gallery::{AvatarCategory, GalleryPage, GalleryPicture};
 pub use library::{Home, Likes, ListQuery, SearchResults, Sort};
 pub use listen::{ListenMember, ListenSession, ListenState, Listening, is_stale};
+pub use looked_up::{Asked, LookUpState, LookedUp, MusicSearch};
 pub use lyrics::{LyricLine, LyricWord, Lyrics, LyricsAnswer, LyricsAsk};
 pub use media::{CoverSize, Stream, StreamFormat};
 pub use model::{COVER_TAG, Item, ItemKind, NameId, Page};
@@ -116,6 +122,9 @@ pub use requests::{
 /// The URL type every media URL is returned as.
 pub use reqwest::Url;
 pub use route::Route;
+pub use stats::{
+    Clock, DayMinutes, GenreMinutes, ListeningAge, ListeningStats, MonthMinutes, NewArtist,
+};
 pub use tunnel::{TunnelDevice, TunnelDevices, TunnelJoined};
 pub use two_factor::{
     ChangeKind, MadeFrom, TwoFactorChange, TwoFactorSetup, TwoFactorStatus, WRONG_CODE,

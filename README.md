@@ -73,7 +73,7 @@ Feishin or the Electron-based Aoide desktop app is copied here.
 - **Aoide playlists** in folders, with notes and covers, shared with other people on the server
 - **Smart playlists** evaluated when opened; Rediscover Mix and Heavy Rotation built in
 - Import a playlist from a Spotify link or a CSV file, and see what your library lacks
-- **Replay**: this month, this year or all time, from the local play history
+- **Replay**: this month, this year or all time, from the local play history, with when you listen, your genres and the artists new to you from Melete
 - Finish rates on albums and artists
 - Taste flags: *Not interested* keeps a song out of mixes and radio; *Don't count plays* keeps it out of the history
 
