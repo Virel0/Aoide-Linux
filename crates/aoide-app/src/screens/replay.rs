@@ -1,9 +1,10 @@
 //! Replay: this listener's listening as a story, for this month, this year
-//! or all of it. Every figure is the store's `Recap` (computed on this
-//! computer, never sent anywhere); the top songs are fetched from the server
-//! in rank order so they can play. The iOS `ReplayView`.
+//! or all of it. The totals and tops are the store's `Recap` (computed on this
+//! computer); the top songs are fetched from the server in rank order so they
+//! can play. When and what kind of music, and who was new, are the server's
+//! (`stats`), which knows every song's genres. The iOS `ReplayView`.
 
-use aoide_melete::Item;
+use aoide_melete::{Clock, Item, ListeningStats};
 use aoide_store::{Calendar, PlaySource, Recap, ReplayPeriod};
 use iced::widget::{Column, button, column, container, grid, row, text};
 use iced::{Element, Fill, Task};
@@ -15,12 +16,16 @@ use crate::failure::Failure;
 use crate::playback::tracks::TrackMeta;
 use crate::{theme, widgets};
 
+mod stats;
+
 #[derive(Debug)]
 pub struct State {
     period: ReplayPeriod,
     recap: Load<Recap>,
     /// The top songs, in rank order, as far as the server still has them.
     top: Vec<TrackMeta>,
+    /// What the server adds: none without it, or from one before 0.17.0.
+    stats: Option<ListeningStats>,
 }
 
 #[derive(Debug, Clone)]
@@ -28,6 +33,7 @@ pub enum Message {
     Period(ReplayPeriod),
     Recap(ReplayPeriod, Result<Box<Recap>, String>),
     Top(ReplayPeriod, Result<Vec<Item>, Failure>),
+    Stats(ReplayPeriod, Result<Box<ListeningStats>, Failure>),
 }
 
 pub fn open(ctx: &Ctx<'_>) -> (State, Task<App>) {
@@ -36,6 +42,7 @@ pub fn open(ctx: &Ctx<'_>) -> (State, Task<App>) {
         period: ReplayPeriod::Year,
         recap: Load::Loading,
         top: Vec::new(),
+        stats: None,
     };
     let task = state.load(ctx);
     (state, task)
@@ -135,10 +142,11 @@ impl State {
     fn load(&mut self, ctx: &Ctx<'_>) -> Task<App> {
         self.recap = Load::Loading;
         self.top.clear();
+        self.stats = None;
         let period = self.period;
         let store = ctx.store.clone();
         let key = ctx.key;
-        Task::perform(
+        let recap = Task::perform(
             async move {
                 let now = aoide_store::now_millis();
                 store
@@ -152,7 +160,8 @@ impl State {
                     .unwrap_or_else(|| Err("the library is closing".into()))
             },
             move |result| App::Page(key, PageMsg::Replay(Message::Recap(period, result))),
-        )
+        );
+        Task::batch([recap, load_stats(period, ctx)])
     }
 
     pub fn update(&mut self, message: Message, ctx: &Ctx<'_>) -> Task<App> {
@@ -165,7 +174,13 @@ impl State {
                 self.load(ctx)
             }
             // An answer for a period no longer shown.
-            Message::Recap(period, _) | Message::Top(period, _) if period != self.period => {
+            Message::Recap(period, _) | Message::Top(period, _) | Message::Stats(period, _)
+                if period != self.period =>
+            {
+                Task::none()
+            }
+            Message::Stats(_, result) => {
+                self.stats = result.ok().map(|stats| *stats);
                 Task::none()
             }
             Message::Recap(period, result) => {
@@ -250,6 +265,9 @@ impl State {
                     .map(|a| (format!("{} · {}", a.album, a.artist), a.play_count)),
             ));
         }
+        if let Some(stats) = &self.stats {
+            body = stats::sections(body, stats, self.period);
+        }
         if let Some(note) = unattributed(recap) {
             body = body.push(widgets::secondary(note).size(12));
         }
@@ -272,6 +290,30 @@ impl State {
         .spacing(8)
         .into()
     }
+}
+
+/// The period's figures from the server, by this computer's clock.
+fn load_stats(period: ReplayPeriod, ctx: &Ctx<'_>) -> Task<App> {
+    /// How far back "all time" follows the clock's changes.
+    const TEN_YEARS: i64 = 10 * 366 * 86_400;
+    let client = ctx.client.clone();
+    fetch(
+        ctx.key,
+        async move {
+            let now = aoide_store::now_millis();
+            let from = (period != ReplayPeriod::AllTime)
+                .then_some(period.start(now, Calendar::Local) / 1000);
+            let now = now / 1000;
+            let (offset_minutes, changes) =
+                aoide_store::clock_changes(from.unwrap_or(now - TEN_YEARS), now);
+            let clock = Clock {
+                offset_minutes,
+                changes,
+            };
+            client.listening_stats(from, &clock, 5).await.map(Box::new)
+        },
+        move |r| PageMsg::Replay(Message::Stats(period, r)),
+    )
 }
 
 /// The four totals as tiles, and the busiest day under them.

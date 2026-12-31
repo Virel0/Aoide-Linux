@@ -2,8 +2,8 @@
 //! points under that.
 
 use aoide_melete::{
-    Copying, MusicRequest, PlaylistImportSummary, PlaylistImportTrack, Progress, RequestKind,
-    RequestState,
+    Copying, LookUpState, LookedUp, MusicRequest, PlaylistImportSummary, PlaylistImportTrack,
+    Progress, RequestKind, RequestState,
 };
 
 use crate::screens::sync_status::ago;
@@ -31,6 +31,22 @@ pub fn standing(request: &MusicRequest) -> String {
             .as_ref()
             .map_or_else(|| "Approved".to_owned(), progress),
     }
+}
+
+/// Where something still being looked up stands. The server's own reason for
+/// giving up is left out: it can say where the music was looked up.
+pub fn looked_up_standing(wish: &LookedUp) -> &'static str {
+    match wish.state {
+        LookUpState::LookingUp => "Still being looked up",
+        LookUpState::GivenUp => "Couldn't be looked up. Ask for it again from Search.",
+    }
+}
+
+/// Why a request still waits though it should have been approved at once.
+pub fn waits(request: &MusicRequest) -> Option<String> {
+    (request.state == RequestState::Requested)
+        .then_some(request.waits_because.as_ref()?)
+        .map(|why| format!("Not approved by itself: {why}"))
 }
 
 fn progress(progress: &Progress) -> String {
@@ -170,6 +186,7 @@ mod tests {
             artist: None,
             state,
             reason: (state == RequestState::Declined).then(|| "not on any tracker".into()),
+            waits_because: None,
             created_at: NOW - 7_200,
             decided_at: None,
             decided_by: None,
@@ -309,5 +326,18 @@ mod tests {
         let mut downloading = request(RequestState::Approved, Some(("downloading", None)));
         downloading.progress.as_mut().unwrap().source = Some("youtube".into());
         assert_eq!(standing(&downloading), "On its way");
+    }
+
+    #[test]
+    fn a_request_that_should_have_gone_through_says_why_it_waits() {
+        let mut waiting = request(RequestState::Requested, None);
+        assert_eq!(waits(&waiting), None);
+        waiting.waits_because = Some("there's more than one music library; choose one".into());
+        assert_eq!(
+            waits(&waiting).as_deref(),
+            Some("Not approved by itself: there's more than one music library; choose one")
+        );
+        waiting.state = RequestState::Approved;
+        assert_eq!(waits(&waiting), None, "decided since");
     }
 }

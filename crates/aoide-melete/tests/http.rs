@@ -207,7 +207,9 @@ async fn quick_connect_waits_then_signs_in_once_approved() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/v1/auth/quick-connect"))
-        .and(body_json(json!({ "device_name": "Test" })))
+        .and(body_json(
+            json!({ "device_name": "Test", "username": "bea" }),
+        ))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "code": "482913", "secret": "s3cret", "expires_in": 300,
         })))
@@ -230,7 +232,7 @@ async fn quick_connect_waits_then_signs_in_once_approved() {
         .await;
 
     let client = client_at(&server.uri());
-    let code = client.start_quick_connect().await.unwrap();
+    let code = client.start_quick_connect("bea").await.unwrap();
     assert_eq!(code.code, "482913");
     assert_eq!(client.poll_quick_connect(&code.secret).await.unwrap(), None);
     let credentials = client

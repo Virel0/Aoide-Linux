@@ -263,9 +263,11 @@ pub async fn finish_sign_in(
 }
 
 /// Quick Connect's first half: the address is checked and a code made for
-/// this device, to show until it is approved or runs out.
+/// this device, to show until it is approved or runs out. `username`, when typed,
+/// has Melete show this device to them where they're signed in.
 pub async fn start_quick_connect(
     server: String,
+    username: String,
     device: Device,
 ) -> Result<(MeleteClient, QuickConnectCode), String> {
     if server.trim().is_empty() {
@@ -274,7 +276,7 @@ pub async fn start_quick_connect(
     let address = ServerAddress::parse(&server).map_err(|e| describe(&e))?;
     let anonymous = probe(address, device).await?;
     let code = anonymous
-        .start_quick_connect()
+        .start_quick_connect(&username)
         .await
         .map_err(|e| describe(&e))?;
     Ok((anonymous, code))
@@ -712,7 +714,9 @@ mod tests {
             .mount(&server)
             .await;
         let keyring = Arc::new(MemoryStore::default());
-        let (client, code) = start_quick_connect(server.uri(), device()).await.unwrap();
+        let (client, code) = start_quick_connect(server.uri(), "bea".into(), device())
+            .await
+            .unwrap();
         assert_eq!(code.code, "482913");
         let waiting = poll_quick_connect(client.clone(), code.secret.clone(), keyring.clone())
             .await

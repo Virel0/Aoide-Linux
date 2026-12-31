@@ -2,7 +2,7 @@
 //! for It: asked for first when it isn't yet, then added as a waiting entry,
 //! greyed in the playlist until Melete swaps its track in.
 
-use aoide_melete::{Candidate, MusicRequest, RequestKind};
+use aoide_melete::{Asked, Candidate, MusicRequest, RequestKind};
 use aoide_store::PendingSong;
 use iced::widget::{Column, button, column, text, text_input};
 use iced::{Element, Fill, Task};
@@ -24,7 +24,7 @@ pub struct Added {
 fn can_wait(candidate: &Candidate) -> bool {
     candidate.kind == RequestKind::Song
         && !candidate.in_library
-        && candidate.mb_recording_id.is_some()
+        && (candidate.mb_recording_id.is_some() || candidate.deezer_id.is_some())
 }
 
 impl Asking {
@@ -33,7 +33,10 @@ impl Asking {
     fn request_for(&self, place: usize, candidate: &Candidate) -> Option<i64> {
         let asked_here = self.asked.iter().find(|(p, _)| *p == place);
         asked_here
-            .and_then(|(_, answer)| answer.as_ref().ok().map(|r| r.id))
+            .and_then(|(_, answer)| match answer {
+                Ok(Asked::Request(request)) => Some(request.id),
+                _ => None,
+            })
             .or(candidate.requested)
     }
 
@@ -92,7 +95,7 @@ impl Asking {
             return Task::none();
         };
         if let Some(request) = added.request {
-            self.answer(place, Ok(request));
+            self.answer(place, Ok(Asked::Request(Box::new(request))));
         }
         self.added.push((place, Ok(added.playlist)));
         Task::done(App::PlaylistsChanged)

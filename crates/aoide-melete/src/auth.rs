@@ -217,11 +217,20 @@ impl MeleteClient {
     /// [`poll_quick_connect`](Self::poll_quick_connect) with the secret every few
     /// seconds until someone approves it in Melete's web UI.
     ///
+    /// With `username`, who's signing in, Melete 0.17.0 also shows this device to
+    /// them where they're signed in, to let in without typing the code, when it asks
+    /// from home or through their own tunnel device. The answer never says whether
+    /// it did.
+    ///
     /// # Errors
     ///
     /// The [request errors](MeleteClient#errors).
-    pub async fn start_quick_connect(&self) -> Result<QuickConnectCode> {
-        let body = json!({ "device_name": self.device().sign_in_name() });
+    pub async fn start_quick_connect(&self, username: &str) -> Result<QuickConnectCode> {
+        let mut body = json!({ "device_name": self.device().sign_in_name() });
+        let username = username.trim();
+        if !username.is_empty() {
+            body["username"] = json!(username);
+        }
         self.send_decoded(
             Method::POST,
             &["api", "v1", "auth", "quick-connect"],

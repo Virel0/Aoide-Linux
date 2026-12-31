@@ -26,7 +26,7 @@ pub enum RequestKind {
 }
 
 impl RequestKind {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Artist => "artist",
             Self::Album => "album",
@@ -36,7 +36,7 @@ impl RequestKind {
     }
 }
 
-/// Something MusicBrainz knows, as a request search finds it.
+/// Something that can be asked for, as a request search finds it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Candidate {
     /// Artist, album or song.
@@ -47,6 +47,11 @@ pub struct Candidate {
     pub mb_release_group_id: Option<String>,
     /// A song's.
     pub mb_recording_id: Option<String>,
+    /// What to ask for it by when [`MeleteClient::music_search`] found it in the
+    /// quicker catalogue; then none of the ids above are there. `None` otherwise,
+    /// and from servers before 0.17.0.
+    #[serde(default)]
+    pub deezer_id: Option<i64>,
     /// The title, or an artist's name.
     pub title: String,
     /// The year it came out, when known.
@@ -94,6 +99,20 @@ impl Candidate {
     /// Whether there's anything left to ask: not here, not wanted, not asked for.
     pub fn askable(&self) -> bool {
         !self.in_library && !self.wanted && self.requested.is_none()
+    }
+
+    /// What asking for it sends: only the id of its own kind, or the one it was
+    /// found by. Any other is refused.
+    pub(crate) fn asked_by(&self) -> serde_json::Value {
+        let mut body = json!({ "kind": self.kind.as_str() });
+        let (field, id) = match (self.deezer_id, self.kind) {
+            (Some(id), _) => ("deezer_id", json!(id)),
+            (None, RequestKind::Artist) => ("mb_artist_id", json!(self.mb_artist_id)),
+            (None, RequestKind::Album) => ("mb_release_group_id", json!(self.mb_release_group_id)),
+            (None, _) => ("mb_recording_id", json!(self.mb_recording_id)),
+        };
+        body[field] = id;
+        body
     }
 }
 
@@ -156,6 +175,11 @@ pub struct MusicRequest {
     pub state: RequestState,
     /// Why it was declined.
     pub reason: Option<String>,
+    /// Why it still waits although this user's requests are approved at once, in
+    /// the server's words: usually it could go in more than one library. `None`
+    /// otherwise, and from servers before 0.17.0.
+    #[serde(default)]
+    pub waits_because: Option<String>,
     /// Unix seconds.
     pub created_at: i64,
     /// Unix seconds it was approved or declined.
@@ -201,22 +225,21 @@ impl MeleteClient {
         Some(url)
     }
 
-    /// Asks for `candidate`: approved at once for an admin, or a user whose
-    /// requests go straight through; otherwise it waits for an admin.
+    /// Asks for `candidate`, a song or anything [`request_search`] found: approved
+    /// at once for an admin, or a user whose requests go straight through;
+    /// otherwise it waits for an admin. An artist or album [`music_search`] found
+    /// may first have to be looked up: [`ask`] for those.
+    ///
+    /// [`request_search`]: Self::request_search
+    /// [`music_search`]: Self::music_search
+    /// [`ask`]: Self::ask
     ///
     /// # Errors
     ///
     /// HTTP 409 as [`Error::Http`](crate::Error::Http) when it's been asked for
     /// already; otherwise the [request errors](MeleteClient#errors).
     pub async fn ask_for(&self, candidate: &Candidate) -> Result<MusicRequest> {
-        // Only the id of its own kind: another kind's is refused.
-        let (field, id) = match candidate.kind {
-            RequestKind::Artist => ("mb_artist_id", &candidate.mb_artist_id),
-            RequestKind::Album => ("mb_release_group_id", &candidate.mb_release_group_id),
-            _ => ("mb_recording_id", &candidate.mb_recording_id),
-        };
-        let mut body = json!({ "kind": candidate.kind.as_str() });
-        body[field] = json!(id);
+        let body = candidate.asked_by();
         self.send_decoded(Method::POST, &["api", "v1", "requests"], &[], Some(&body))
             .await
     }

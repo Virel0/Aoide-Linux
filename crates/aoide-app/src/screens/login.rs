@@ -54,8 +54,11 @@ pub enum Action {
     /// Sign in with this form. The password has already been cleared from the
     /// screen's own copy.
     SignIn(SignInForm),
-    /// Start Quick Connect with this server.
-    StartQuickConnect(String),
+    /// Start Quick Connect with this server, for this username if one was typed.
+    StartQuickConnect {
+        server: String,
+        username: String,
+    },
     /// Stop asking whether the code was approved.
     StopQuickConnect,
     /// Finish the two-factor sign-in with this code.
@@ -111,7 +114,10 @@ impl State {
                 }
                 self.busy = true;
                 self.error = None;
-                Action::StartQuickConnect(self.form.server.clone())
+                Action::StartQuickConnect {
+                    server: self.form.server.clone(),
+                    username: self.form.username.clone(),
+                }
             }
             Message::QuickStarted(Ok(code)) => {
                 self.quick = Some(code);
@@ -348,8 +354,10 @@ impl State {
                 .width(Fill)
                 .align_x(Center),
             text(
-                "In Melete's web UI, signed in on another device, open Quick Connect and enter \
-                 this code. It works for five minutes; this window signs in once it is approved."
+                "In Melete's web UI, signed in on another device, let this computer in if it's \
+                 shown at the top of the page (at home, with your username typed here first), or \
+                 open \"Sign in a device\" and enter this code. It works for five minutes; this \
+                 window signs in once it is approved."
             )
             .size(13)
             .style(quiet),
@@ -428,9 +436,13 @@ mod tests {
         let mut state = State::default();
         assert_eq!(state.update(Message::QuickConnect), Action::None);
         state.update(Message::Server("music.example.net".into()));
+        state.update(Message::Username("alice".into()));
         assert_eq!(
             state.update(Message::QuickConnect),
-            Action::StartQuickConnect("music.example.net".into())
+            Action::StartQuickConnect {
+                server: "music.example.net".into(),
+                username: "alice".into(),
+            }
         );
         assert_eq!(state.update(Message::QuickConnect), Action::None);
         state.update(Message::QuickStarted(Ok("482913".into())));
