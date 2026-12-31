@@ -45,7 +45,7 @@ impl FinishRate {
     /// `completed / starts`, from 0 to 1, or `None` below [`Self::MINIMUM_SAMPLE`].
     pub fn rate(counts: FinishCounts) -> Option<f64> {
         (counts.starts >= Self::MINIMUM_SAMPLE)
-            .then(|| counts.completed as f64 / counts.starts as f64)
+            .then_some(counts.completed as f64 / counts.starts as f64)
     }
 
     /// Sums and then divides, rather than averaging each track's rate: an album is one
